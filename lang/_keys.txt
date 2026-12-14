@@ -1,0 +1,160 @@
+JokerMenu is ready: press F8
+Royal purple
+Gold
+Ocean
+Crimson
+Emerald
+Sunset
+Ice
+Vice
+GTA VI · STORY MODE
+Choose an option
+Arrows: move · Enter: select · Backspace: back
+Teleported
+The ground did not load: placed at the point's height
+LIVE STATUS
+Health
+Wanted
+Position
+Game time
+Main menu
+Player
+Vehicle
+Teleport
+World
+Time and weather
+Settings
+Saved places
+FEATURES
+God mode, wanted level, movement and more
+Repair, protect and boost your vehicle
+Waypoint, saved places and free flight
+Traffic, people, fires and slow motion
+Set the clock and the sky
+MENU
+Language, colours, size and keys
+Version
+PROTECTION
+God mode
+Nothing can hurt you
+Heal
+Full health right now
+Healed
+No ragdoll
+You don't fall over when hit
+POLICE
+Never wanted
+The police never come after you
+Clear wanted level
+Your stars go, once
+Wanted level cleared
+Police ignore you
+The police don't react to what you do
+Everyone ignores you
+Nobody reacts to you
+People flee
+People in the street run from you
+MOVEMENT
+Run speed
+How fast you run
+Invisible
+Nobody can see you (you can't either)
+COMBAT
+Infinite ammo
+Your clip never runs out
+CARE
+Repair
+Fixes the vehicle you're in
+You're not in a vehicle
+Vehicle repaired
+Clean
+Washes the vehicle you're in
+Vehicle cleaned
+Vehicle god mode
+Your vehicle takes no damage
+Auto repair
+Damage is fixed as it happens
+Always clean
+Dirt never builds up
+DRIVING
+Engine power
+More power from the engine
+Boost
+A burst of speed forward
+Stop now
+The vehicle stops dead
+Flip upright
+Puts the vehicle back on its wheels
+Start the engine
+Turns the engine on at once
+To the waypoint
+Takes you to the point marked on the map
+No waypoint on the map
+Forward 10 m
+A short hop the way you face
+Up 50 m
+Straight up into the sky
+Free flight
+Fly with W/S, Space and Ctrl; Shift is faster
+SAVED PLACES
+Save this place
+Keeps where you stand to come back later
+Place
+Place saved
+Go to a place you saved
+Traffic
+How many cars drive around
+People
+How many people walk around
+Slow motion
+Slows the whole game down
+Put out fires
+Every fire within 60 m goes out
+Fires put out
+Hour
+Sets the clock (Enter applies)
+Time set
+Freeze the clock
+Time stands still
+Weather
+Changes the sky (Enter applies)
+Weather set
+Back to normal weather
+The game's own weather again
+Language
+The menu's language
+Colours
+The menu's colours
+Size
+How big the menu is
+How far from the left edge
+Rows
+How many rows show at once
+Live status card
+The card beside the menu
+Open key
+The key that opens the menu
+Save settings
+Writes them to JokerMenu.ini now
+Settings saved
+No saved places yet
+Takes you there
+Normal
+Fast
+Faster
+Fastest
+None
+Off
+Sunny
+Clear
+High pressure
+Mixed
+Fog
+Heavy fog
+Heavy rain
+Thunderstorm
+Lightning
+Tropical storm
+Hurricane
+Speed
+Vehicle speed
