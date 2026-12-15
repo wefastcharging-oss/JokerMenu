@@ -8,14 +8,26 @@ Sunset
 Ice
 Vice
 Type to search
+Press Tab on any option to pin it here
 Hotkey cancelled
 Hotkey removed
 That key opens the menu
 GTA VI · STORY MODE
 Choose an option
 Press a key · Esc: cancel · Delete: remove
-Arrows: move · Enter: select · Shift+Enter: hotkey · Backspace: back
+Arrows: move · Enter: select · Tab: favourite · Shift+Enter: hotkey
 You're not in a vehicle
+Nobody nearby
+Already your bodyguard
+Bodyguard recruited
+Bodyguards dismissed
+Auto-pilot off
+Take the driver's seat first
+No waypoint on the map
+Driving to the waypoint
+Cruising around
+Arrived
+The camera could not be made
 LIVE STATUS
 Main menu
 Search
@@ -31,7 +43,13 @@ Fun
 Display
 Settings
 Saved places
+Camera
+Bodyguards
+Auto-pilot
+Coordinates
+Favourites
 Find any option by typing its name
+The options you pinned with Tab
 FEATURES
 Protection, police, movement and more
 Ammo and special guns
@@ -41,6 +59,7 @@ Act on the closest car or person
 Traffic, people, gravity and the elements
 Set the clock and the sky
 Air strikes, fireworks and chaos
+A free camera that flies anywhere
 MENU
 Speedometer, crosshair and read-outs
 Language, colours, size and keys
@@ -61,12 +80,27 @@ Seatbelt
 You can't be thrown off bikes or out of cars
 Breathe underwater
 Stay under as long as you like
+Infinite stamina
+You never get tired running, swimming or riding
+DAMAGE PROOFS
+Bullet proof
+Bullets don't hurt you
+Fire proof
+Fire doesn't hurt you
+Explosion proof
+Explosions don't hurt you
+Collision proof
+Crashes and falls don't hurt you
+Melee proof
+Punches and blades don't hurt you
 POLICE
 Never wanted
 The police never come after you
 Wanted level
 Sets your stars (Enter applies)
 Turn off Never wanted first
+Lock wanted level
+Keeps your stars at the level set above
 Police ignore you
 The police don't react to what you do
 Everyone ignores you
@@ -89,6 +123,7 @@ Clean up
 Washes off blood, dirt and water
 All clean
 MORE
+Recruit people to follow and protect you
 Pocket cash +$10,000
 Adds money to the cash you carry
 Hands up
@@ -120,6 +155,8 @@ Triple shot
 Every shot fires two more bullets
 Shot effect
 Aim at someone or something and shoot
+Impact effect
+What happens where your bullets land
 CARE
 Repair
 Fixes the vehicle you're in
@@ -137,6 +174,10 @@ Reinforced
 Stronger body, wheels that never come off
 Unbreakable lights
 Headlights and tail lights never break
+Bulletproof tyres
+Tyres never burst
+Auto flip
+Turns the vehicle back on its wheels when it lands on its roof
 PERFORMANCE
 Engine power
 More power from the engine
@@ -146,6 +187,8 @@ Horn boost
 Hold E to shoot forward
 Vehicle jump
 Press Space to jump the vehicle
+Tyre grip
+Drift on loose tyres or stick to the road
 Burnout
 Spins the wheels on the spot
 Boost
@@ -154,18 +197,40 @@ Stop now
 The vehicle stops dead
 CONTROL
 Open, lock, light up and signal
+The car drives itself to the waypoint or around town
 Flip upright
 Puts the vehicle back on its wheels
 Start the engine
 Turns the engine on at once
+Stop the engine
+Turns the engine off
+Keep the engine running
+The engine stays on when you get out
 Floating
 The vehicle ignores gravity
 Invisible vehicle
 Nobody can see your vehicle
+Vehicle opacity
+Makes the vehicle see-through
 Launch
 Throws the vehicle into the air
 Blow it up
 The vehicle explodes (get out first!)
+Delete this vehicle
+Puts you on the road and removes the vehicle
+Vehicle deleted
+Drive to the waypoint
+Drives you to the map marker and stops there
+Cruise around
+Drives around town until you stop it
+Stop driving
+You take the wheel again
+STYLE
+Driving speed
+How fast the auto-pilot drives (applies on the next start)
+Driving style
+How the auto-pilot drives (applies on the next start)
+Status
 DOORS
 Open every door
 Doors, bonnet and boot
@@ -181,6 +246,12 @@ Vehicle locked
 Unlock
 Anybody can get in
 Vehicle unlocked
+Door
+Pick one door, then open or shut it below
+Open this door
+Opens the door picked above
+Shut this door
+Shuts the door picked above
 Tear the doors off
 Every door falls off
 LIGHTS
@@ -200,6 +271,8 @@ Interior light
 The light inside the cabin
 Siren lights
 Acts as if the siren were on
+Mute the siren
+Lights flash without the sound
 WINDOWS AND TYRES
 Windows down
 Rolls every window down
@@ -211,7 +284,12 @@ Fix the tyres
 Every tyre is like new
 To the waypoint
 Takes you to the point marked on the map
-No waypoint on the map
+Auto teleport to waypoint
+Takes you to every new waypoint as soon as you set it
+Into the last vehicle
+Puts you back in the driver's seat of your last vehicle
+No last vehicle
+Go to an exact X, Y, Z
 Back
 Returns you to where you were before the last teleport
 Nowhere to go back to yet
@@ -248,12 +326,13 @@ Throws the closest vehicle into the air
 The closest vehicle explodes
 Lock it
 Nobody can get into the closest vehicle
+Unlock it
+Unlocks the closest vehicle and turns its alarm off
 Make it vanish
 Deletes the closest vehicle
 CLOSEST PERSON
 Knock them out
 The closest person dies
-Nobody nearby
 Set them on fire
 The closest person catches fire
 Throw them
@@ -266,6 +345,8 @@ Spoil their aim
 The closest person shoots blanks
 Freeze them
 The closest person can't move
+Recruit as bodyguard
+The closest person follows and protects you
 Make them vanish
 Deletes the closest person
 AREA
@@ -280,6 +361,12 @@ Traffic
 How many cars drive around
 People
 How many people walk around
+Empty world
+No traffic and no people, and the streets cleared
+The streets are empty
+Bring life back
+Normal traffic and people again
+Traffic and people back to normal
 No random police
 No police cars drive around
 No trains
@@ -341,10 +428,40 @@ Crosshair
 A dot in the middle of the screen
 Target health
 Shows the health of what you aim at
-Coordinates
 Your position at the top of the screen
 Frame rate
 Frames per second at the top of the screen
+Clock
+The game's time at the top of the screen
+Compass
+A compass strip at the top of the screen
+Cinematic bars
+Black film bars at the top and bottom
+Free camera
+W/S/A/D move, E/Q up and down, Shift faster; the mouse turns it
+Camera speed
+How fast the camera flies
+Field of view
+How wide the camera sees
+Move me to the camera
+Puts you where the camera is and turns it off
+Turn on the free camera first
+Recruit the closest person
+They follow you and fight for you
+Bodyguards can't die
+Nothing can hurt your bodyguards
+Dismiss all
+Your bodyguards go their own way
+X
+East and west
+Y
+North and south
+Z
+Height (the ground is found for you)
+Use my position
+Fills X, Y and Z with where you are
+Go there
+Teleports you to these coordinates
 Language
 The menu's language
 Colours
@@ -393,6 +510,23 @@ Freeze
 Delete
 Teleport there
 Take the vehicle
+Explosion
+Big blast
+Firework
+Water jet
+Smoke
+Air strike
+Drift
+Grippy
+Obeys traffic lights
+Ignores traffic lights
+Rushed
+Front left
+Front right
+Rear left
+Rear right
+Bonnet
+Boot
 Automatic
 Always off
 Always on
@@ -424,4 +558,8 @@ While aiming
 Always
 Press a key for: {}
 Hotkey set: {}
+Pinned: {}
+Unpinned: {}
+Cruising
+Arrows: move · Enter: select · Shift+Enter: hotkey · Backspace: back
 Speed

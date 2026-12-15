@@ -31,6 +31,7 @@ struct Page {
     wchar_t icon;
     std::vector<Item> items;
     bool search = false;  // typing filters every item of every page into this one
+    bool favs = false;    // shows the pinned items (Tab pins and unpins)
 };
 
 // builders
@@ -82,6 +83,8 @@ namespace ui {
 void go(int page, int sel);  // opens the menu on that page (the preview tool)
 // Hotkeys: Shift+Enter on an item, then a key. Keyed by the item's English label.
 std::map<std::string, int>& hotkeys();
+// Favourites: Tab on an item pins it to the favourites page. Keyed by the item's English label.
+std::vector<std::string>& favourites();
 std::wstring keyName(int vk);
 void setSearchText(const std::wstring& q);  // the preview tool
 }

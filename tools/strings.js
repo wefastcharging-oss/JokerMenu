@@ -17,7 +17,7 @@ for (const f of files) {
   for (const block of src.match(/\{(\s*"[^"]*",?\s*)+\}/g) || [])
     for (const s of block.match(/"([^"]*)"/g)) { const t = s.slice(1, -1); if (/[A-Za-z]/.test(t) && !/^(am_|sunny|fog|hurricane|highpressure)/.test(t)) keys.add(t); }
 }
-for (const t of ['Press a key for: {}', 'Hotkey set: {}', 'Press a key · Esc: cancel · Delete: remove', 'Arrows: move · Enter: select · Shift+Enter: hotkey · Backspace: back', 'Pocket cash', 'Moon jump on', 'Moon jump off', 'Speed', 'Vehicle speed', 'Royal purple', 'Gold', 'Ocean', 'Crimson', 'Emerald', 'Sunset', 'Ice', 'Vice']) keys.add(t);
+for (const t of ['Press a key for: {}', 'Hotkey set: {}', 'Pinned: {}', 'Unpinned: {}', 'Cruising', 'Press a key · Esc: cancel · Delete: remove', 'Arrows: move · Enter: select · Shift+Enter: hotkey · Backspace: back', 'Pocket cash', 'Moon jump on', 'Moon jump off', 'Speed', 'Vehicle speed', 'Royal purple', 'Gold', 'Ocean', 'Crimson', 'Emerald', 'Sunset', 'Ice', 'Vice']) keys.add(t);
 const list = [...keys].filter(k => !/^(km\/h|mph|\d+ km\/h|F\d+|Num \*|Insert|x[\d.]+|\d+%|%|.*\.ini|.*\\.*)$/.test(k));
 fs.writeFileSync(path.join(root, 'lang/_keys.txt'), list.join('\n') + '\n');
 console.log(list.length);

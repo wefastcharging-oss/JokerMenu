@@ -30,6 +30,7 @@ std::map<std::string, int> g_hotkeys;
 const char* g_binding = nullptr;  // the item waiting for its hotkey
 std::wstring g_query;
 std::wstring g_lastQuery = L"\x1";
+std::vector<std::string> g_favs;  // pinned items, by English label, in the order pinned
 std::vector<Toast> g_toasts;
 
 const std::vector<Theme> kThemes = {
@@ -88,7 +89,7 @@ bool anyOnce(int a, int b) {
 }
 
 const int kMenuKeys[] = {VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT, VK_RETURN, VK_BACK, VK_NUMPAD8, VK_NUMPAD2, VK_NUMPAD4,
-                         VK_NUMPAD6, VK_NUMPAD5, VK_NUMPAD0, VK_ESCAPE};
+                         VK_NUMPAD6, VK_NUMPAD5, VK_NUMPAD0, VK_ESCAPE, VK_TAB, VK_PRIOR, VK_NEXT};
 
 bool selectable(const Item& it) { return it.kind != Kind::Separator && it.kind != Kind::Info; }
 
@@ -140,7 +141,7 @@ void refreshSearch(Page& pg) {
     if (g_query.empty()) return;
     std::wstring q = lower(g_query);
     for (const Page& other : g_pages) {
-        if (other.search) continue;
+        if (other.search || other.favs) continue;
         for (const Item& it : other.items) {
             if (it.kind == Kind::Separator || it.kind == Kind::Info || !*it.label) continue;
             std::wstring a = lower(T(it.label)), b = lower(jm::wide(it.label));
@@ -184,10 +185,34 @@ void trigger(Item& it) {
 
 Item* findItem(const char* label) {
     for (Page& pg : g_pages)
-        if (!pg.search)
+        if (!pg.search && !pg.favs)
             for (Item& it : pg.items)
                 if (*it.label && !strcmp(it.label, label)) return &it;
     return nullptr;
+}
+
+bool pinned(const char* label) { return *label && std::find(g_favs.begin(), g_favs.end(), label) != g_favs.end(); }
+
+// The favourites page: a live copy of every pinned item, so toggles and sliders work right there.
+void refreshFavs(Page& pg) {
+    pg.items.clear();
+    for (const std::string& label : g_favs)
+        if (Item* it = findItem(label.c_str())) pg.items.push_back(*it);
+    if (pg.items.empty()) pg.items.push_back(info("Press Tab on any option to pin it here", 0xE734, [] { return std::wstring(); }));
+}
+
+void refreshFavsPages() {
+    for (Page& pg : g_pages)
+        if (pg.favs) refreshFavs(pg);
+}
+
+void togglePin(const Item& it) {
+    if (!*it.label || it.kind == Kind::Separator || it.kind == Kind::Info) return;
+    auto at = std::find(g_favs.begin(), g_favs.end(), it.label);
+    if (at == g_favs.end()) g_favs.push_back(it.label), notify(lang::trf("Pinned: {}", T(it.label)), 0xE735);
+    else g_favs.erase(at), notify(lang::trf("Unpinned: {}", T(it.label)), 0xE734);
+    refreshFavsPages();
+    fixSel();
 }
 
 void runHotkeys() {
@@ -254,6 +279,12 @@ void input() {
     bool flip = lang::rtl();
     if (anyRepeat(VK_UP, VK_NUMPAD8)) moveSel(-1);
     if (anyRepeat(VK_DOWN, VK_NUMPAD2)) moveSel(1);
+    if (!items.empty() && pressedRepeat(VK_PRIOR)) top().sel = std::max(0, top().sel - 10), fixSel();
+    if (!items.empty() && pressedRepeat(VK_NEXT)) top().sel = std::min(int(items.size()) - 1, top().sel + 10), fixSel();
+    if (!searching && !items.empty() && pressedOnce(VK_TAB)) {
+        togglePin(items[top().sel]);
+        return;
+    }
     if (items.empty()) {
         if (anyOnce(VK_BACK, VK_NUMPAD0)) {
             if (g_stack.size() > 1) g_stack.pop_back();
@@ -285,6 +316,7 @@ void input() {
                 if (it.page >= 0) {
                     g_stack.push_back({it.page, 0}), g_hl = -1, g_scroll = 0;
                     if (g_pages[it.page].search) g_query.clear(), g_lastQuery = L"\x1", refreshSearch(g_pages[it.page]);
+                    if (g_pages[it.page].favs) refreshFavs(g_pages[it.page]);
                 }
                 break;
             default: break;
@@ -428,6 +460,10 @@ void drawMenu() {
         float labelX = it.icon ? 56 * s : 22 * s;
         gfx::text(it.raw.empty() ? T(it.label) : it.raw, mx(labelX, 250 * s), ry, 250 * s, rowH, 17.5f * s, A(txt, f), rtl ? gfx::RIGHT : gfx::LEFT,
                   gfx::BODY, on ? 600 : 400);
+        if (pinned(it.label) && !cur().favs) {
+            float px = mx(labelX - 14 * s, 12 * s);  // a small gold star between the icon and the label
+            gfx::icon(0xE735, px, ry, 12 * s, rowH, 9 * s, A(0xFFC857FF, f));
+        }
         if (*it.label) {
             auto hk = g_hotkeys.find(it.label);
             if (hk != g_hotkeys.end()) {
@@ -489,7 +525,7 @@ void drawMenu() {
     gfx::icon(0xE946, mx(16 * s, 22 * s), fy + 8 * s, 22 * s, 30 * s, 13 * s, A(th.b, f));
     gfx::text(*desc ? T(desc) : T("Choose an option"), mx(44 * s, W - 60 * s), fy + 8 * s, W - 60 * s, 30 * s, 14.5f * s,
               A(0xC8C8D8FF, f), rtl ? gfx::RIGHT : gfx::LEFT);
-    gfx::text(T(g_binding ? "Press a key · Esc: cancel · Delete: remove" : "Arrows: move · Enter: select · Shift+Enter: hotkey · Backspace: back"), mx(16 * s, W - 32 * s), fy + 38 * s, W - 32 * s,
+    gfx::text(T(g_binding ? "Press a key · Esc: cancel · Delete: remove" : "Arrows: move · Enter: select · Tab: favourite · Shift+Enter: hotkey"), mx(16 * s, W - 32 * s), fy + 38 * s, W - 32 * s,
               24 * s, 12 * s, A(0x7A7A92FF, f), rtl ? gfx::RIGHT : gfx::LEFT);
 
     if (g_card && g_style.sidePanel) {
@@ -579,6 +615,7 @@ void tick() {
 
 namespace ui {
 std::map<std::string, int>& hotkeys() { return g_hotkeys; }
+std::vector<std::string>& favourites() { return g_favs; }
 void setSearchText(const std::wstring& q) {
     g_query = q;
     if (!g_stack.empty()) refreshSearch(cur());

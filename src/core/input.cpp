@@ -26,7 +26,8 @@ PadFn g_padRead;  // the first original found: what the sampler reads with
 std::atomic<uint64_t> g_padKeys[4];  // the VKs the pad holds down right now
 std::atomic<int> g_openVk{VK_F8};
 constexpr WORD kMenuButtons = XINPUT_GAMEPAD_DPAD_UP | XINPUT_GAMEPAD_DPAD_DOWN | XINPUT_GAMEPAD_DPAD_LEFT |
-                              XINPUT_GAMEPAD_DPAD_RIGHT | XINPUT_GAMEPAD_A | XINPUT_GAMEPAD_B | XINPUT_GAMEPAD_X;
+                              XINPUT_GAMEPAD_DPAD_RIGHT | XINPUT_GAMEPAD_A | XINPUT_GAMEPAD_B | XINPUT_GAMEPAD_X |
+                              XINPUT_GAMEPAD_Y;
 
 bool menuHoldsInput() { return GetTickCount64() - g_blockAt.load() < 250; }
 
@@ -55,6 +56,7 @@ void padToKeys(uint64_t out[4]) {
     if (b & XINPUT_GAMEPAD_A) set(VK_RETURN);
     if (b & XINPUT_GAMEPAD_B) set(VK_BACK);
     if (b & XINPUT_GAMEPAD_X) set(VK_SHIFT), set(VK_RETURN);
+    if (b & XINPUT_GAMEPAD_Y) set(VK_TAB);
 }
 
 bool padHolds(int vk) { return vk > 0 && vk < 256 && (g_padKeys[vk >> 6].load() & (1ull << (vk & 63))); }
