@@ -36,6 +36,8 @@ bool inScript() { return true; }
 void start(HMODULE, ScriptMain) {}
 bool keyDown(int vk) { return GetForegroundWindow() == g_previewWindow && GetAsyncKeyState(vk) < 0; }
 void blockKeysThisFrame(const int*, int) {}
+uint32_t keyPresses(int) { return 0; }
+void setOpenKey(int) {}
 void inputInstall() {}
 bool gameHasFocus() { return true; }
 HWND gameWindow() { return g_previewWindow; }

@@ -47,13 +47,22 @@ uint32_t alpha(uint32_t c, uint8_t a) { return (c & 0xFFFFFF00u) | a; }
 float approach(float v, float target, float rate) { return v + (target - v) * std::min(1.f, rate); }
 
 // ---- keys ------------------------------------------------------------------------------------------------------
-struct Repeat { bool down; ULONGLONG next; int count; };
+struct Repeat { bool down; ULONGLONG next; int count; uint32_t seen; bool init; };
 std::map<int, Repeat> g_rep;
+
+// A press is the key going down since the last look: seen either by the sampler thread (taps shorter than a frame)
+// or by this frame's own reading.
+bool tapped(Repeat& r, int vk, bool d) {
+    uint32_t c = jm::keyPresses(vk);
+    bool hit = (r.init && c != r.seen) || (d && !r.down);
+    r.seen = c, r.init = true;
+    return hit;
+}
 
 bool pressedOnce(int vk) {
     bool d = jm::keyDown(vk);
     Repeat& r = g_rep[vk];
-    bool hit = d && !r.down;
+    bool hit = tapped(r, vk, d);
     r.down = d;
     return hit;
 }
@@ -63,7 +72,7 @@ bool pressedRepeat(int vk) {
     Repeat& r = g_rep[vk];
     ULONGLONG now = GetTickCount64();
     bool hit = false;
-    if (d && !r.down) hit = true, r.next = now + 380, r.count = 0;
+    if (tapped(r, vk, d)) hit = true, r.next = now + 380, r.count = 0;
     else if (d && now >= r.next) hit = true, r.count++, r.next = now + (r.count > 8 ? 35 : 80);
     r.down = d;
     return hit;
@@ -215,6 +224,7 @@ bool bindKey() {  // true while waiting for the key
 
 void input() {
     if (!jm::gameHasFocus()) return;
+    jm::setOpenKey(g_style.openKey);
     if (bindKey()) return;
     bool searching = g_open && !g_stack.empty() && cur().search;
     if (!searching) runHotkeys();

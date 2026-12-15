@@ -361,6 +361,8 @@ Open key
 The key that opens the menu
 Hotkeys
 Shift+Enter on any option
+Gamepad
+RB + Left opens · A select · B back · X hotkey
 Clear all hotkeys
 Removes every hotkey you set
 Hotkeys cleared

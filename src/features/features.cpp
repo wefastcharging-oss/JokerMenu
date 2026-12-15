@@ -1109,6 +1109,7 @@ void buildPages() {
         choice("Open key", "The key that opens the menu", 0xE765, &g_openKey, {"F8", "F9", "F10", "F11", "F6", "F5", "Insert", "Num *"},
                [] { ui::style().openKey = kOpenKeys[g_openKey]; }),
         info("Hotkeys", 0xE765, [] { return T("Shift+Enter on any option"); }),
+        info("Gamepad", 0xE7FC, [] { return T("RB + Left opens · A select · B back · X hotkey"); }),
         action("Clear all hotkeys", "Removes every hotkey you set", 0xE74D, [] {
             ui::hotkeys().clear();
             toast("Hotkeys cleared", 0xE74D);

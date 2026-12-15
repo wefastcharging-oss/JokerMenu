@@ -300,12 +300,12 @@ uint64_t* invoke(uint64_t id) {
     auto it = g_bind.byId.find(id);
     if (it == g_bind.byId.end()) return g_ret;
     int& strikes = g_strikes[id];
-    if (strikes >= 8) return g_ret;
+    if (strikes >= 3) return g_ret;
     Ctx c{g_call.args, g_ret, g_call.argc, 4};
     if (int code = guardedCall(it->second, &c)) {
         memset(g_ret, 0, sizeof(g_ret));
-        if (++strikes == 1 || strikes == 8)
-            log("game function %016llX faulted (%08X)%s", (unsigned long long)id, code, strikes == 8 ? ", now left alone" : "");
+        if (++strikes == 1 || strikes == 3)
+            log("game function %016llX faulted (%08X)%s", (unsigned long long)id, code, strikes == 3 ? ", now left alone" : "");
     } else {
         strikes = 0;
     }

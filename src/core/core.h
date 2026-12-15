@@ -24,6 +24,10 @@ void start(HMODULE self, ScriptMain main);
 
 // Keys, read past any block the menu itself puts on the game (input.cpp).
 bool keyDown(int vk);
+// How many times the key went down since start. A thread samples the keyboard 250 times a second, so a tap shorter
+// than a frame (low frame rates) still counts.
+uint32_t keyPresses(int vk);
+void setOpenKey(int vk);  // RB + d-pad left on a gamepad presses this key
 void blockKeysThisFrame(const int* vks, int n);
 void inputInstall();
 bool gameHasFocus();
