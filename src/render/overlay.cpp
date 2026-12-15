@@ -7,6 +7,7 @@
 #include <wincodec.h>
 
 #include <algorithm>
+#include <cmath>
 #include <atomic>
 #include <map>
 #include <mutex>
@@ -23,7 +24,7 @@
 namespace gfx {
 namespace {
 
-enum Kind : uint8_t { K_RECT, K_GRAD, K_OUTLINE, K_SHADOW, K_CIRCLE, K_LINE, K_TEXT, K_ICON, K_IMAGE, K_CLIP, K_UNCLIP };
+enum Kind : uint8_t { K_RECT, K_GRAD, K_OUTLINE, K_SHADOW, K_CIRCLE, K_LINE, K_TEXT, K_ICON, K_IMAGE, K_CLIP, K_UNCLIP, K_ARC };
 struct Item {
     Kind kind;
     float x, y, w, h;
@@ -248,6 +249,31 @@ void paintItem(const Item& it) {
             }
             break;
         }
+        case K_ARC: {
+            if (std::fabs(it.h) < 0.1f) break;
+            ID2D1PathGeometry* geo = nullptr;
+            ID2D1GeometrySink* sink = nullptr;
+            if (FAILED(g_d2d->CreatePathGeometry(&geo)) || FAILED(geo->Open(&sink))) { release(geo); break; }
+            auto pt = [&](float deg) {
+                float a = (deg - 90.f) * 3.14159265f / 180.f;
+                return D2D1::Point2F(it.x + it.w * std::cos(a), it.y + it.w * std::sin(a));
+            };
+            float sweep = std::clamp(it.h, -359.9f, 359.9f);
+            sink->BeginFigure(pt(it.b), D2D1_FIGURE_BEGIN_HOLLOW);
+            sink->AddArc(D2D1::ArcSegment(pt(it.b + sweep), D2D1::SizeF(it.w, it.w), 0.f,
+                                          sweep >= 0 ? D2D1_SWEEP_DIRECTION_CLOCKWISE : D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE,
+                                          std::fabs(sweep) > 180.f ? D2D1_ARC_SIZE_LARGE : D2D1_ARC_SIZE_SMALL));
+            sink->EndFigure(D2D1_FIGURE_END_OPEN);
+            sink->Close();
+            g_brush->SetColor(col(it.c1));
+            ID2D1StrokeStyle* round = nullptr;
+            g_d2d->CreateStrokeStyle(D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND), nullptr, 0, &round);
+            g_rt->DrawGeometry(geo, g_brush, it.a, round);
+            release(round);
+            release(sink);
+            release(geo);
+            break;
+        }
         case K_CLIP:
             g_rt->PushAxisAlignedClip(r, D2D1_ANTIALIAS_MODE_ALIASED);
             break;
@@ -277,7 +303,8 @@ void paint(const std::vector<Item>& items) {
     for (const Item& it : items) {
         if (it.kind == K_CLIP || it.kind == K_UNCLIP) continue;
         float l = it.x, t = it.y, r = it.x + it.w, b = it.y + (it.h > 0 ? it.h : it.w);
-        if (it.kind == K_CIRCLE) l = it.x - it.w, t = it.y - it.w, r = it.x + it.w, b = it.y + it.w;
+        if (it.kind == K_CIRCLE || it.kind == K_ARC) l = it.x - it.w - it.a, t = it.y - it.w - it.a, r = it.x + it.w + it.a, b = it.y + it.w + it.a;
+        else if (it.kind == K_CIRCLE) l = it.x - it.w, t = it.y - it.w, r = it.x + it.w, b = it.y + it.w;
         if (it.kind == K_LINE) l = std::min(it.x, it.w), r = std::max(it.x, it.w), t = std::min(it.y, it.h), b = std::max(it.y, it.h);
         if (it.kind == K_SHADOW) l -= it.b, t -= it.b, r += it.b, b += it.b * 1.4f;
         x0 = std::min(x0, l), y0 = std::min(y0, t), x1 = std::max(x1, r), y1 = std::max(y1, b);
@@ -383,6 +410,9 @@ void gradient(float x, float y, float w, float h, uint32_t a, uint32_t b, bool h
 void outline(float x, float y, float w, float h, uint32_t c, float t, float r) { push({K_OUTLINE, x, y, w, h, c, 0, r, t}); }
 void shadow(float x, float y, float w, float h, float r, float spread, uint32_t c) {
     push({K_SHADOW, x, y, w, h, c, 0, r, spread});
+}
+void arc(float cx, float cy, float r, float from, float sweep, uint32_t c, float t) {
+    push({K_ARC, cx, cy, r, sweep, c, 0, t, from});
 }
 void circle(float cx, float cy, float r, uint32_t c) { push({K_CIRCLE, cx, cy, r, r, c}); }
 void line(float x1, float y1, float x2, float y2, uint32_t c, float t) { push({K_LINE, x1, y1, x2, y2, c, 0, t}); }

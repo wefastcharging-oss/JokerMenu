@@ -20,6 +20,8 @@ void outline(float x, float y, float w, float h, uint32_t rgba, float thickness 
 void shadow(float x, float y, float w, float h, float radius, float spread, uint32_t rgba);
 void circle(float cx, float cy, float r, uint32_t rgba);
 void line(float x1, float y1, float x2, float y2, uint32_t rgba, float thickness = 1);
+// A ring segment around (cx, cy): angles in degrees, 0 = up, clockwise.
+void arc(float cx, float cy, float r, float fromDeg, float sweepDeg, uint32_t rgba, float thickness);
 // Text in the box (x, y, w, h), vertically centred. Arabic and other right-to-left text is shaped and laid out
 // right to left by itself; align is where it sits in the box as seen on screen.
 void text(const std::wstring& s, float x, float y, float w, float h, float size, uint32_t rgba, Align align = LEFT,

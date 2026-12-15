@@ -1,25 +1,21 @@
-// JokerMenu core.
+// JokerMenu engine.
 //
-// How it works (all of this runs inside the game's process, loaded by the layer's mods folder):
-//  1. A start thread waits for the layer to map the game image (the biggest module whose PDB is
-//     game_*_master.pdb, or a *-image-* module of the layer), then binds the script functions by id: every handler
-//     opens with `cmp dword [rcx+10h], 0` and jumps, for a negative argc, to a block that loads the function's own
-//     64-bit id with `mov r64, imm64`. Reading that id back binds functions without an address table.
-//     Adapted from ViceHook's src/core.cpp (MIT, (c) 2026 Ethan Aldrich, https://github.com/0x000NULL/vicehook;
-//     third_party/LICENSE-ViceHook), as are the image search and the frame hook below.
-//  2. PLAYER_PED_ID is called by almost every game script every frame, on the game's script threads. A detour on it
-//     runs the menu once per frame (GET_FRAME_COUNT changes) as a fiber, inside one elected script thread: many
-//     entity flags belong to the script thread that set them, so it must stay the same one.
+// Three jobs, each in its own section below:
+//   Locator  - waits for the layer to map the game, then picks the module that holds the script-function handlers.
+//   Binder   - reads every handler's own 64-bit id out of its code, so functions are called by id, never by address.
+//   Pump     - runs the menu once per game frame, as a fiber, on one of the game's own script threads.
 #include "core.h"
 
 #include <psapi.h>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstdarg>
 #include <cstdio>
 #include <mutex>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "MinHook.h"
@@ -30,239 +26,262 @@
 namespace jm {
 namespace {
 
-struct NativeContext {
+struct Ctx {  // what a handler receives
     uint64_t* args;
     uint64_t* ret;
     int32_t argc;
     int32_t retc;
 };
-using Handler = void (*)(NativeContext*);
+using Fn = void (*)(Ctx*);
 
 std::wstring g_dir;
-std::mutex g_logLock;
-uint8_t* g_base;
-std::unordered_map<uint64_t, Handler> g_natives;
-ScriptMain g_main;
+std::mutex g_logMutex;
 
-IMAGE_NT_HEADERS64* ntOf(uint8_t* b) {
-    return reinterpret_cast<IMAGE_NT_HEADERS64*>(b + reinterpret_cast<IMAGE_DOS_HEADER*>(b)->e_lfanew);
-}
+// =====================================================================================================================
+// Locator
+// =====================================================================================================================
+struct Image {
+    uint8_t* base = nullptr;
+    uint32_t size = 0;
+    uint32_t codeLo = 0, codeHi = 0;  // the .text section, as RVAs
+    const RUNTIME_FUNCTION* funcs = nullptr;
+    size_t funcCount = 0;
+};
 
-bool pdbIsGame(uint8_t* base) {
+bool describe(uint8_t* base, Image* out) {
     __try {
-        auto nt = ntOf(base);
-        DWORD size = nt->OptionalHeader.SizeOfImage;
-        auto& d = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_DEBUG];
-        if (!d.VirtualAddress || uint64_t(d.VirtualAddress) + d.Size > size) return false;
-        auto e = reinterpret_cast<IMAGE_DEBUG_DIRECTORY*>(base + d.VirtualAddress);
-        for (DWORD i = 0; i < d.Size / sizeof(*e); i++, e++) {
-            DWORD rva = e->AddressOfRawData, n = e->SizeOfData;
-            if (e->Type != IMAGE_DEBUG_TYPE_CODEVIEW || !rva || n <= 24 || uint64_t(rva) + n > size) continue;
-            if (memcmp(base + rva, "RSDS", 4) != 0) continue;
-            const char* p = reinterpret_cast<const char*>(base + rva + 24);
-            size_t len = strnlen(p, n - 24);
-            const char* name = p + len;
-            while (name > p && name[-1] != '\\' && name[-1] != '/') name--;
-            size_t nl = len - (name - p);
-            if (nl > 16 && _strnicmp(name, "game_", 5) == 0 && _stricmp(name + nl - 11, "_master.pdb") == 0) return true;
-        }
+        auto dos = reinterpret_cast<IMAGE_DOS_HEADER*>(base);
+        if (dos->e_magic != IMAGE_DOS_SIGNATURE) return false;
+        auto nt = reinterpret_cast<IMAGE_NT_HEADERS64*>(base + dos->e_lfanew);
+        if (nt->Signature != IMAGE_NT_SIGNATURE || nt->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR64_MAGIC) return false;
+        Image im;
+        im.base = base;
+        im.size = nt->OptionalHeader.SizeOfImage;
+        const IMAGE_SECTION_HEADER* sec = IMAGE_FIRST_SECTION(nt);
+        for (WORD i = 0; i < nt->FileHeader.NumberOfSections; i++)
+            if (!strncmp(reinterpret_cast<const char*>(sec[i].Name), ".text", 8))
+                im.codeLo = sec[i].VirtualAddress, im.codeHi = sec[i].VirtualAddress + sec[i].Misc.VirtualSize;
+        const auto& ex = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXCEPTION];
+        if (!im.codeHi || !ex.VirtualAddress || ex.VirtualAddress + ex.Size > im.size) return false;
+        im.funcs = reinterpret_cast<const RUNTIME_FUNCTION*>(base + ex.VirtualAddress);
+        im.funcCount = ex.Size / sizeof(RUNTIME_FUNCTION);
+        *out = im;
+        return true;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
     }
-    return false;
 }
 
-uint8_t* findGame(bool allowMain) {
-    std::vector<HMODULE> mods(2048);
-    DWORD need = 0;
-    if (!EnumProcessModules(GetCurrentProcess(), mods.data(), DWORD(mods.size() * sizeof(HMODULE)), &need)) return nullptr;
-    uint8_t* best = nullptr;
-    DWORD bestSize = 0;
-    auto exe = reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr));
-    for (DWORD i = 0; i < std::min<DWORD>(need / sizeof(HMODULE), DWORD(mods.size())); i++) {
-        auto b = reinterpret_cast<uint8_t*>(mods[i]);
-        wchar_t name[MAX_PATH];
-        if (!GetModuleBaseNameW(GetCurrentProcess(), mods[i], name, MAX_PATH)) continue;
-        bool ok = pdbIsGame(b) || wcsstr(CharLowerW(name), L"-image-") != nullptr || (allowMain && b == exe);
-        if (!ok) continue;
-        DWORD size = ntOf(b)->OptionalHeader.SizeOfImage;
-        if (size > bestSize) best = b, bestSize = size;
+// Every module of 64 MB or more, biggest first: the game is by far the largest; the layer's own exe may be big too,
+// which the Binder then rules out (it holds no handlers).
+std::vector<Image> candidates() {
+    std::vector<HMODULE> mods(4096);
+    DWORD bytes = 0;
+    std::vector<Image> out;
+    if (!K32EnumProcessModules(GetCurrentProcess(), mods.data(), DWORD(mods.size() * sizeof(HMODULE)), &bytes)) return out;
+    mods.resize(std::min<size_t>(bytes / sizeof(HMODULE), mods.size()));
+    for (HMODULE m : mods) {
+        Image im;
+        if (describe(reinterpret_cast<uint8_t*>(m), &im) && im.size >= (64u << 20)) out.push_back(im);
     }
-    return bestSize >= (64u << 20) ? best : nullptr;
+    std::sort(out.begin(), out.end(), [](const Image& a, const Image& b) { return a.size > b.size; });
+    return out;
 }
 
-size_t scanNatives() {
-    auto nt = ntOf(g_base);
-    auto& pd = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXCEPTION];
-    auto funcs = reinterpret_cast<RUNTIME_FUNCTION*>(g_base + pd.VirtualAddress);
-    size_t count = pd.Size / sizeof(RUNTIME_FUNCTION);
-    uint32_t t0 = 0, t1 = 0;
-    auto sec = IMAGE_FIRST_SECTION(nt);
-    for (int i = 0; i < nt->FileHeader.NumberOfSections; i++)
-        if (memcmp(sec[i].Name, ".text", 6) == 0) t0 = sec[i].VirtualAddress, t1 = t0 + sec[i].Misc.VirtualSize;
-    if (!t1) return 0;
-    std::unordered_map<uint64_t, int> seen;
-    for (size_t i = 0; i < count; i++) {
-        uint32_t begin = funcs[i].BeginAddress, end = funcs[i].EndAddress;
-        if (begin < t0 || end > t1 || end - begin < 0x10) continue;
-        uint8_t* f = g_base + begin;
-        uint32_t len = std::min<uint32_t>(end - begin, 0x50);
-        for (uint32_t o = 0; o + 4 <= len; o++) {
-            if (f[o] != 0x83 || f[o + 1] != 0x79 || f[o + 2] != 0x10 || f[o + 3] != 0x00) continue;
-            uint8_t* tgt = nullptr;
-            for (uint32_t k = o + 4; k < o + 16 && k + 6 <= end - begin; k++) {
-                if (f[k] == 0x78) { tgt = f + k + 2 + int8_t(f[k + 1]); break; }
-                if (f[k] == 0x0F && f[k + 1] == 0x88) { tgt = f + k + 6 + *reinterpret_cast<int32_t*>(f + k + 2); break; }
-            }
-            if (!tgt || tgt < g_base + t0 || tgt + 24 > g_base + t1) break;
-            for (int k = 0; k < 14; k++) {
-                if ((tgt[k] == 0x48 || tgt[k] == 0x49) && tgt[k + 1] >= 0xB8 && tgt[k + 1] <= 0xBF) {
-                    uint64_t id = *reinterpret_cast<uint64_t*>(tgt + k + 2);
-                    if (++seen[id] == 1) g_natives[id] = reinterpret_cast<Handler>(f);
-                    else g_natives.erase(id);  // two handlers claim it: never guess
-                    break;
-                }
-            }
-            break;
+// =====================================================================================================================
+// Binder
+// =====================================================================================================================
+// A handler starts by testing its argument count, `cmp dword ptr [rcx+10h], 0` (83 79 10 00), and branches when it is
+// negative (js rel8: 78 xx, or js rel32: 0F 88 xxxxxxxx) to a short block that loads the handler's id: a REX.W
+// `mov r64, imm64` (48|49 B8+r, then 8 bytes).
+struct Binder {
+    std::unordered_map<uint64_t, Fn> byId;
+
+    static const uint8_t* branchTarget(const uint8_t* p, const uint8_t* end) {
+        for (const uint8_t* q = p; q < p + 12 && q + 6 <= end; q++) {
+            if (q[0] == 0x78) return q + 2 + int8_t(q[1]);
+            if (q[0] == 0x0F && q[1] == 0x88) return q + 6 + *reinterpret_cast<const int32_t*>(q + 2);
         }
+        return nullptr;
     }
-    return g_natives.size();
-}
 
-// ---- calls ---------------------------------------------------------------------------------------------------
-CallFrame g_frame;
+    static bool readId(const uint8_t* block, uint64_t* id) {
+        for (int i = 0; i < 14; i++) {
+            uint8_t rex = block[i], op = block[i + 1];
+            if ((rex == 0x48 || rex == 0x49) && op >= 0xB8 && op <= 0xBF) {
+                memcpy(id, block + i + 2, 8);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    size_t run(const Image& im) {
+        byId.clear();
+        std::unordered_set<uint64_t> twice;
+        const uint8_t *lo = im.base + im.codeLo, *hi = im.base + im.codeHi;
+        static const uint8_t kTest[4] = {0x83, 0x79, 0x10, 0x00};
+        for (size_t i = 0; i < im.funcCount; i++) {
+            const RUNTIME_FUNCTION& rf = im.funcs[i];
+            if (rf.BeginAddress < im.codeLo || rf.EndAddress > im.codeHi || rf.EndAddress - rf.BeginAddress < 16) continue;
+            const uint8_t* f = im.base + rf.BeginAddress;
+            const uint8_t* fend = im.base + rf.EndAddress;
+            const uint8_t* scanEnd = std::min(fend, f + 0x50);
+            const uint8_t* at = std::search(f, scanEnd, kTest, kTest + 4);
+            if (at == scanEnd) continue;
+            const uint8_t* block = branchTarget(at + 4, fend);
+            uint64_t id;
+            if (!block || block < lo || block + 24 > hi || !readId(block, &id)) continue;
+            if (twice.count(id)) continue;
+            auto [it, fresh] = byId.emplace(id, reinterpret_cast<Fn>(const_cast<uint8_t*>(f)));
+            if (!fresh) byId.erase(it), twice.insert(id);  // two handlers claim one id: trust neither
+        }
+        return byId.size();
+    }
+} g_bind;
+
+// =====================================================================================================================
+// Calls
+// =====================================================================================================================
+CallFrame g_call;
 uint64_t g_ret[16];
-std::unordered_map<uint64_t, int> g_faults;
-DWORD g_tickThread;
-void* g_tickFiber;
-void* g_scriptFiber;
-ULONGLONG g_wakeAt;
-bool g_inScript, g_scriptDead;
+std::unordered_map<uint64_t, int> g_strikes;  // faults in a row, per function
 
-int callGuarded(Handler h, NativeContext* c) {
+int guardedCall(Fn f, Ctx* c) {
     __try {
-        h(c);
+        f(c);
         return 0;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return int(GetExceptionCode());
     }
 }
 
-// ---- the tick -------------------------------------------------------------------------------------------------
-constexpr uint64_t kPlayerPedId = 0x6471F11FF69D8A77ull, kFrameCount = 0x030EFF3E882056A7ull,
-                   kThisThread = 0x9410969FAAADA3CBull;
-Handler g_origPed, g_frameCount, g_thisThread;
-std::atomic<bool> g_busy{false};
-int64_t g_lastFrame = -1, g_electStart = -1, g_chosen = -1, g_chosenSeen = 0;
-struct Seen { int64_t id, frames, last; };
-std::vector<Seen> g_seen;
+// =====================================================================================================================
+// Pump
+// =====================================================================================================================
+// The game runs its scripts on job-system threads; nearly every script asks for PLAYER_PED_ID each frame. A detour on
+// that handler gets a call on the game's update path, with a script thread current. The menu then runs once per frame
+// (the frame counter moved), and always under the same script thread, because many entity flags belong to the script
+// thread that set them. The owner is the thread seen on the most of the first 45 frames; it is replaced after 120
+// frames without it.
+constexpr uint64_t kIdPlayerPed = 0x6471F11FF69D8A77ull, kIdFrameCount = 0x030EFF3E882056A7ull,
+                   kIdThisThread = 0x9410969FAAADA3CBull;
 
-int64_t callInt(Handler h) {
-    uint64_t ret[4] = {};
-    NativeContext c{nullptr, ret, 0, 1};
-    if (callGuarded(h, &c)) return -1;
-    return int64_t(int32_t(ret[0]));
-}
+struct Pump {
+    Fn original = nullptr, frameCount = nullptr, thisThread = nullptr;
+    ScriptMain main = nullptr;
+    std::atomic_flag busy = ATOMIC_FLAG_INIT;
+    int64_t lastFrame = -1;
+    // owner choice
+    int64_t owner = -1, ownerSeen = 0, pollFrom = -1;
+    std::vector<std::array<int64_t, 3>> tally;  // thread id, frames seen, last frame
+    // the menu fiber
+    void* host = nullptr;
+    void* menu = nullptr;
+    bool inMenu = false, menuDone = false;
+    DWORD thread = 0;
+    ULONGLONG resumeAt = 0;
 
-bool elected(int64_t frame, int64_t thread) {
-    if (g_chosen >= 0) {
-        if (thread == g_chosen) { g_chosenSeen = frame; return true; }
-        if (frame - g_chosenSeen < 90) return false;
-        log("script thread %lld stopped: choosing another", (long long)g_chosen);
-        g_chosen = -1;
-        g_electStart = -1;
+    int64_t ask(Fn f) {
+        uint64_t r[4] = {};
+        Ctx c{nullptr, r, 0, 1};
+        return guardedCall(f, &c) ? -1 : int64_t(int32_t(r[0]));
     }
-    if (g_electStart < 0) { g_electStart = frame; g_seen.clear(); }
-    auto it = std::find_if(g_seen.begin(), g_seen.end(), [&](const Seen& s) { return s.id == thread; });
-    if (it == g_seen.end()) g_seen.push_back({thread, 1, frame});
-    else if (it->last != frame) it->frames++, it->last = frame;
-    if (frame - g_electStart < 60) return false;
-    auto best = std::max_element(g_seen.begin(), g_seen.end(),
-                                 [](const Seen& a, const Seen& b) { return a.frames != b.frames ? a.frames < b.frames : a.id > b.id; });
-    g_chosen = best->id;
-    g_chosenSeen = frame;
-    log("menu runs in game script thread %lld", (long long)g_chosen);
-    return g_chosen == thread;
-}
 
-void WINAPI scriptEntry(void*) {
-    __try {
-        g_main();
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        log("menu script faulted (0x%08X) and stopped", GetExceptionCode());
-    }
-    g_scriptDead = true;
-    for (;;) SwitchToFiber(g_tickFiber);
-}
-
-void onTick() {
-    int64_t frame = callInt(g_frameCount);
-    if (frame < 0 || frame == g_lastFrame) return;
-    int64_t thread = callInt(g_thisThread);
-    if (thread <= 0 || !elected(frame, thread)) return;
-    g_lastFrame = frame;
-    if (g_scriptDead || GetTickCount64() < g_wakeAt) return;
-    g_tickFiber = IsThreadAFiber() ? GetCurrentFiber() : ConvertThreadToFiber(nullptr);
-    if (!g_tickFiber) return;
-    if (!g_scriptFiber) g_scriptFiber = CreateFiber(1 << 20, scriptEntry, nullptr);
-    if (!g_scriptFiber) return;
-    g_tickThread = GetCurrentThreadId();
-    g_inScript = true;
-    SwitchToFiber(g_scriptFiber);
-    g_inScript = false;
-    g_tickThread = 0;
-}
-
-void tickGuarded() {
-    __try {
-        onTick();
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        g_tickThread = 0;
-        g_inScript = false;
-    }
-}
-
-void hkPlayerPedId(NativeContext* c) {
-    bool idle = false;
-    if (c->argc >= 0 && g_busy.compare_exchange_strong(idle, true)) {
-        tickGuarded();
-        g_busy = false;
-    }
-    g_origPed(c);
-}
-
-DWORD WINAPI startThread(void*) {
-    size_t n = 0;
-    bool allowMain = true;
-    for (int i = 0;; i++) {
-        if ((g_base = findGame(allowMain))) {
-            n = scanNatives();
-            if (n >= 1000) break;
-            g_natives.clear();
-            if (g_base == reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr))) allowMain = false;  // the layer's exe
-            g_base = nullptr;
+    bool mine(int64_t frame, int64_t tid) {
+        if (owner >= 0) {
+            if (tid == owner) { ownerSeen = frame; return true; }
+            if (frame - ownerSeen <= 120) return false;
+            log("script thread %lld went quiet: choosing again", (long long)owner);
+            owner = -1, pollFrom = -1;
         }
-        if (i > 6000) { log("the game image never appeared (10 minutes): JokerMenu stays off"); return 0; }
+        if (pollFrom < 0) pollFrom = frame, tally.clear();
+        auto row = std::find_if(tally.begin(), tally.end(), [&](const auto& t) { return t[0] == tid; });
+        if (row == tally.end()) tally.push_back({tid, 1, frame});
+        else if ((*row)[2] != frame) (*row)[1]++, (*row)[2] = frame;
+        if (frame - pollFrom < 45) return false;
+        auto best = std::max_element(tally.begin(), tally.end(), [](const auto& a, const auto& b) { return a[1] < b[1]; });
+        owner = (*best)[0], ownerSeen = frame;
+        log("menu runs under script thread %lld (%lld of %lld frames)", (long long)owner, (long long)(*best)[1],
+            (long long)(frame - pollFrom));
+        return tid == owner;
+    }
+
+    static void WINAPI fiberMain(void* self) {
+        auto p = static_cast<Pump*>(self);
+        p->runMenu();
+        p->menuDone = true;
+        for (;;) SwitchToFiber(p->host);
+    }
+    void runMenu() {
+        __try {
+            main();
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+            log("the menu faulted (0x%08X) and stopped", GetExceptionCode());
+        }
+    }
+
+    void frame() {
+        int64_t f = ask(frameCount);
+        if (f < 0 || f == lastFrame) return;
+        int64_t tid = ask(thisThread);
+        if (tid <= 0 || !mine(f, tid)) return;
+        lastFrame = f;
+        if (menuDone || GetTickCount64() < resumeAt) return;
+        host = IsThreadAFiber() ? GetCurrentFiber() : ConvertThreadToFiber(nullptr);
+        if (!host) return;
+        if (!menu && !(menu = CreateFiber(1 << 20, fiberMain, this))) return;
+        thread = GetCurrentThreadId();
+        inMenu = true;
+        SwitchToFiber(menu);
+        inMenu = false;
+        thread = 0;
+    }
+
+    void frameGuarded() {
+        __try {
+            frame();
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+            inMenu = false, thread = 0;
+        }
+    }
+} g_pump;
+
+void detourPlayerPed(Ctx* c) {
+    if (c->argc >= 0 && !g_pump.busy.test_and_set()) {
+        g_pump.frameGuarded();
+        g_pump.busy.clear();
+    }
+    g_pump.original(c);
+}
+
+DWORD WINAPI boot(void*) {
+    size_t bound = 0;
+    uint8_t* game = nullptr;
+    for (int tries = 0; !game; tries++) {
+        for (const Image& im : candidates()) {
+            if ((bound = g_bind.run(im)) >= 1000) { game = im.base; break; }
+        }
+        if (game) break;
+        if (tries > 6000) { log("no game image after 10 minutes: JokerMenu stays off"); return 0; }
         Sleep(100);
     }
-    if (GetModuleHandleW(L"BEClient_x64.dll") || GetModuleHandleW(L"EasyAntiCheat_x64.dll")) {
-        log("anti-cheat in the process: JokerMenu is for offline story mode and stays off");
-        return 0;
-    }
-    log("game image at %p, build %u, %zu script functions bound", g_base, ntOf(g_base)->FileHeader.TimeDateStamp, n);
-    auto ped = g_natives.find(kPlayerPedId), fc = g_natives.find(kFrameCount), th = g_natives.find(kThisThread);
-    if (ped == g_natives.end() || fc == g_natives.end() || th == g_natives.end()) {
-        log("PLAYER_PED_ID / GET_FRAME_COUNT / GET_ID_OF_THIS_THREAD not found: JokerMenu stays off");
-        return 0;
-    }
-    g_frameCount = fc->second;
-    g_thisThread = th->second;
+    for (const wchar_t* ac : {L"BEClient_x64.dll", L"EasyAntiCheat_x64.dll", L"EasyAntiCheat.dll"})
+        if (GetModuleHandleW(ac)) { log("anti-cheat present: JokerMenu is for offline story mode and stays off"); return 0; }
+    auto nt = reinterpret_cast<IMAGE_NT_HEADERS64*>(game + reinterpret_cast<IMAGE_DOS_HEADER*>(game)->e_lfanew);
+    log("game at %p, build %u: %zu script functions bound", game, nt->FileHeader.TimeDateStamp, bound);
+    auto need = [](uint64_t id) { auto it = g_bind.byId.find(id); return it == g_bind.byId.end() ? nullptr : it->second; };
+    Fn ped = need(kIdPlayerPed);
+    g_pump.frameCount = need(kIdFrameCount);
+    g_pump.thisThread = need(kIdThisThread);
+    if (!ped || !g_pump.frameCount || !g_pump.thisThread) { log("the frame functions are missing: JokerMenu stays off"); return 0; }
     MH_STATUS st = MH_Initialize();
-    if (st != MH_OK && st != MH_ERROR_ALREADY_INITIALIZED) { log("MinHook: %s", MH_StatusToString(st)); return 0; }
-    void* target = reinterpret_cast<void*>(ped->second);
-    st = MH_CreateHook(target, reinterpret_cast<void*>(&hkPlayerPedId), reinterpret_cast<void**>(&g_origPed));
-    if (st == MH_OK) st = MH_EnableHook(target);
-    if (st != MH_OK) { log("hooking the frame failed: %s", MH_StatusToString(st)); return 0; }
-    ped->second = g_origPed;  // our own calls skip the detour
+    if (st != MH_OK && st != MH_ERROR_ALREADY_INITIALIZED) { log("hook library: %s", MH_StatusToString(st)); return 0; }
+    st = MH_CreateHook(reinterpret_cast<void*>(ped), reinterpret_cast<void*>(&detourPlayerPed),
+                       reinterpret_cast<void**>(&g_pump.original));
+    if (st == MH_OK) st = MH_EnableHook(reinterpret_cast<void*>(ped));
+    if (st != MH_OK) { log("frame hook: %s", MH_StatusToString(st)); return 0; }
+    g_bind.byId[kIdPlayerPed] = g_pump.original;  // the menu's own calls go straight to the game
     inputInstall();
     log("ready");
     return 0;
@@ -270,34 +289,37 @@ DWORD WINAPI startThread(void*) {
 
 }  // namespace
 
-// ---- exports to the rest of JokerMenu --------------------------------------------------------------------------
-CallFrame& frame() { return g_frame; }
+// =====================================================================================================================
+// What the rest of JokerMenu uses
+// =====================================================================================================================
+CallFrame& frame() { return g_call; }
 
 uint64_t* invoke(uint64_t id) {
     memset(g_ret, 0, sizeof(g_ret));
-    if (!g_inScript || GetCurrentThreadId() != g_tickThread) return g_ret;
-    auto it = g_natives.find(id);
-    if (it == g_natives.end()) return g_ret;
-    int& faults = g_faults[id];
-    if (faults >= 8) return g_ret;  // keeps faulting: leave it alone this session
-    NativeContext c{g_frame.args, g_ret, g_frame.argc, 4};
-    if (int code = callGuarded(it->second, &c)) {
+    if (!g_pump.inMenu || GetCurrentThreadId() != g_pump.thread) return g_ret;
+    auto it = g_bind.byId.find(id);
+    if (it == g_bind.byId.end()) return g_ret;
+    int& strikes = g_strikes[id];
+    if (strikes >= 8) return g_ret;
+    Ctx c{g_call.args, g_ret, g_call.argc, 4};
+    if (int code = guardedCall(it->second, &c)) {
         memset(g_ret, 0, sizeof(g_ret));
-        if (++faults == 1 || faults == 8) log("function 0x%016llX faulted (0x%08X)%s", (unsigned long long)id, code,
-                                              faults == 8 ? ": not called again" : "");
+        if (++strikes == 1 || strikes == 8)
+            log("game function %016llX faulted (%08X)%s", (unsigned long long)id, code, strikes == 8 ? ", now left alone" : "");
     } else {
-        faults = 0;
+        strikes = 0;
     }
     return g_ret;
 }
 
-bool nativeBound(uint64_t id) { return g_natives.count(id) != 0; }
-bool inScript() { return g_inScript; }
+bool nativeBound(uint64_t id) { return g_bind.byId.count(id) != 0; }
+size_t nativeCount() { return g_bind.byId.size(); }
+bool inScript() { return g_pump.inMenu; }
 
 void wait(DWORD ms) {
-    if (!g_inScript || !g_tickFiber) return;
-    g_wakeAt = GetTickCount64() + ms;
-    SwitchToFiber(g_tickFiber);
+    if (!g_pump.inMenu || !g_pump.host) return;
+    g_pump.resumeAt = GetTickCount64() + ms;
+    SwitchToFiber(g_pump.host);
 }
 
 const std::wstring& modDir() { return g_dir; }
@@ -305,7 +327,7 @@ const std::wstring& modDir() { return g_dir; }
 std::string utf8(const std::wstring& w) {
     if (w.empty()) return {};
     int n = WideCharToMultiByte(CP_UTF8, 0, w.data(), int(w.size()), nullptr, 0, nullptr, nullptr);
-    std::string s(n, '\0');
+    std::string s(size_t(n), '\0');
     WideCharToMultiByte(CP_UTF8, 0, w.data(), int(w.size()), s.data(), n, nullptr, nullptr);
     return s;
 }
@@ -313,23 +335,23 @@ std::string utf8(const std::wstring& w) {
 std::wstring wide(const std::string& s) {
     if (s.empty()) return {};
     int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), nullptr, 0);
-    std::wstring w(n, L'\0');
+    std::wstring w(size_t(n), L'\0');
     MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), w.data(), n);
     return w;
 }
 
 void log(const char* fmt, ...) {
-    char line[1024];
+    char text[1024];
     va_list ap;
     va_start(ap, fmt);
-    vsnprintf(line, sizeof(line), fmt, ap);
+    vsnprintf(text, sizeof(text), fmt, ap);
     va_end(ap);
     SYSTEMTIME t;
     GetLocalTime(&t);
-    std::lock_guard<std::mutex> lock(g_logLock);
+    std::lock_guard<std::mutex> lock(g_logMutex);
     FILE* f = nullptr;
-    if (_wfopen_s(&f, (g_dir + L"\\JokerMenu.log").c_str(), L"a") == 0 && f) {
-        fprintf(f, "[%02d:%02d:%02d] %s\n", t.wHour, t.wMinute, t.wSecond, line);
+    if (!_wfopen_s(&f, (g_dir + L"\\JokerMenu.log").c_str(), L"a") && f) {
+        fprintf(f, "[%02d:%02d:%02d.%03d] %s\n", t.wHour, t.wMinute, t.wSecond, t.wMilliseconds, text);
         fclose(f);
     }
 }
@@ -338,10 +360,10 @@ void start(HMODULE self, ScriptMain main) {
     wchar_t path[MAX_PATH];
     GetModuleFileNameW(self, path, MAX_PATH);
     g_dir = path;
-    g_dir.resize(g_dir.find_last_of(L"\\/"));
-    g_main = main;
+    g_dir.erase(g_dir.find_last_of(L"\\/"));
+    g_pump.main = main;
     log("JokerMenu loaded from %s", utf8(g_dir).c_str());
-    if (HANDLE h = CreateThread(nullptr, 0, startThread, nullptr, 0, nullptr)) CloseHandle(h);
+    if (HANDLE h = CreateThread(nullptr, 0, boot, nullptr, 0, nullptr)) CloseHandle(h);
 }
 
 }  // namespace jm

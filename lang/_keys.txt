@@ -7,31 +7,42 @@ Emerald
 Sunset
 Ice
 Vice
+Type to search
+Hotkey cancelled
+Hotkey removed
+That key opens the menu
 GTA VI · STORY MODE
 Choose an option
-Arrows: move · Enter: select · Backspace: back
-Teleported
-The ground did not load: placed at the point's height
+Press a key · Esc: cancel · Delete: remove
+Arrows: move · Enter: select · Shift+Enter: hotkey · Backspace: back
+You're not in a vehicle
 LIVE STATUS
-Health
-Wanted
-Position
-Game time
 Main menu
+Search
 Player
+Weapons
 Vehicle
+Doors, lights and windows
 Teleport
+Nearby
 World
 Time and weather
+Fun
+Display
 Settings
 Saved places
+Find any option by typing its name
 FEATURES
-God mode, wanted level, movement and more
-Repair, protect and boost your vehicle
-Waypoint, saved places and free flight
-Traffic, people, fires and slow motion
+Protection, police, movement and more
+Ammo and special guns
+Repair, protect, tune and control your vehicle
+Waypoint, saved places and flight
+Act on the closest car or person
+Traffic, people, gravity and the elements
 Set the clock and the sky
+Air strikes, fireworks and chaos
 MENU
+Speedometer, crosshair and read-outs
 Language, colours, size and keys
 Version
 PROTECTION
@@ -40,14 +51,22 @@ Nothing can hurt you
 Heal
 Full health right now
 Healed
+Auto heal
+Tops your health up when it falls below half
+Health regeneration
+How fast health comes back by itself
 No ragdoll
 You don't fall over when hit
+Seatbelt
+You can't be thrown off bikes or out of cars
+Breathe underwater
+Stay under as long as you like
 POLICE
 Never wanted
 The police never come after you
-Clear wanted level
-Your stars go, once
-Wanted level cleared
+Wanted level
+Sets your stars (Enter applies)
+Turn off Never wanted first
 Police ignore you
 The police don't react to what you do
 Everyone ignores you
@@ -57,15 +76,53 @@ People in the street run from you
 MOVEMENT
 Run speed
 How fast you run
+Super jump
+Jump many metres high and far
+Bullet time
+The world slows down while you aim
+LOOK
 Invisible
 Nobody can see you (you can't either)
-COMBAT
+Ghost
+You turn see-through
+Clean up
+Washes off blood, dirt and water
+All clean
+MORE
+Pocket cash +$10,000
+Adds money to the cash you carry
+Hands up
+Your character raises their hands
+Stop what you're doing
+Ends any animation or task at once
+Kill yourself
+Ends your life on the spot
+AMMO
 Infinite ammo
 Your clip never runs out
+Auto refill
+Your clip fills up again while you shoot
+Full reserve ammo
+Fills the spare ammo of the weapon in your hands
+You're not holding a weapon
+Ammo filled
+Refill the clip
+Fills the weapon in your hands
+Clip refilled
+Best weapon
+Takes out the best weapon you carry
+Reload
+Reloads at once
+Hide weapon
+Your weapon can't be seen
+SPECIAL GUNS
+Triple shot
+Every shot fires two more bullets
+Shot effect
+Aim at someone or something and shoot
 CARE
 Repair
 Fixes the vehicle you're in
-You're not in a vehicle
 Vehicle repaired
 Clean
 Washes the vehicle you're in
@@ -76,57 +133,225 @@ Auto repair
 Damage is fixed as it happens
 Always clean
 Dirt never builds up
-DRIVING
+Reinforced
+Stronger body, wheels that never come off
+Unbreakable lights
+Headlights and tail lights never break
+PERFORMANCE
 Engine power
 More power from the engine
+Speed limiter
+The highest speed the vehicle can go
+Horn boost
+Hold E to shoot forward
+Vehicle jump
+Press Space to jump the vehicle
+Burnout
+Spins the wheels on the spot
 Boost
 A burst of speed forward
 Stop now
 The vehicle stops dead
+CONTROL
+Open, lock, light up and signal
 Flip upright
 Puts the vehicle back on its wheels
 Start the engine
 Turns the engine on at once
+Floating
+The vehicle ignores gravity
+Invisible vehicle
+Nobody can see your vehicle
+Launch
+Throws the vehicle into the air
+Blow it up
+The vehicle explodes (get out first!)
+DOORS
+Open every door
+Doors, bonnet and boot
+Close every door
+Shuts them all
+Open the bonnet
+The engine cover
+Open the boot
+The back of the car
+Lock
+Nobody can get in
+Vehicle locked
+Unlock
+Anybody can get in
+Vehicle unlocked
+Tear the doors off
+Every door falls off
+LIGHTS
+Headlights
+Your headlights
+Full beam
+High beams on
+Left indicator
+Blinks the left signal
+Right indicator
+Blinks the right signal
+Hazard lights
+Both signals blink
+Indicators off
+Stops the signals
+Interior light
+The light inside the cabin
+Siren lights
+Acts as if the siren were on
+WINDOWS AND TYRES
+Windows down
+Rolls every window down
+Windows up
+Rolls every window up
+Burst the tyres
+Every tyre goes flat
+Fix the tyres
+Every tyre is like new
 To the waypoint
 Takes you to the point marked on the map
 No waypoint on the map
+Back
+Returns you to where you were before the last teleport
+Nowhere to go back to yet
 Forward 10 m
 A short hop the way you face
 Up 50 m
 Straight up into the sky
-Free flight
-Fly with W/S, Space and Ctrl; Shift is faster
+Sky dive
+Up 800 m and falling
+Get out of the vehicle first
+FLIGHT
+Fly
+W/S forward and back, A/D sideways, E/Q up and down, Shift faster
+Flying speed
+How fast you fly
 SAVED PLACES
 Save this place
 Keeps where you stand to come back later
 Place
 Place saved
 Go to a place you saved
+Forget the last place
+Removes the newest saved place
+No saved places yet
+Place removed
+CLOSEST VEHICLE
+Get in
+Takes the driver's seat of the closest vehicle
+No vehicle nearby
+Repair it
+Fixes the closest vehicle
+Launch it
+Throws the closest vehicle into the air
+The closest vehicle explodes
+Lock it
+Nobody can get into the closest vehicle
+Make it vanish
+Deletes the closest vehicle
+CLOSEST PERSON
+Knock them out
+The closest person dies
+Nobody nearby
+Set them on fire
+The closest person catches fire
+Throw them
+The closest person flies away
+Hands up!
+The closest person surrenders
+Disarm them
+The closest person drops their weapon
+Spoil their aim
+The closest person shoots blanks
+Freeze them
+The closest person can't move
+Make them vanish
+Deletes the closest person
+AREA
+Clear the area
+Removes cars, people and mess within 80 m
+Area cleared
+Put out fires
+Every fire within 60 m goes out
+Fires put out
+LIFE
 Traffic
 How many cars drive around
 People
 How many people walk around
+No random police
+No police cars drive around
+No trains
+Trains stop running
+No boats
+No boats on the water
+PHYSICS
+Gravity
+How strongly things fall
 Slow motion
 Slows the whole game down
-Put out fires
-Every fire within 60 m goes out
-Fires put out
+ELEMENTS
+Wind
+How hard the wind blows
+Rain
+How hard it rains
+Blackout
+The city's lights go out in the distance
+Lightning
+A flash of lightning
+Clear screen effects
+Removes filters and screen effects
 Hour
 Sets the clock (Enter applies)
 Time set
+Morning
+Noon
+Midnight
 Freeze the clock
 Time stands still
+Clock speed
+How fast the day goes by
+SKY
 Weather
 Changes the sky (Enter applies)
 Weather set
 Back to normal weather
 The game's own weather again
+Air strike on the waypoint
+A rain of explosions where the map is marked
+Air strike on its way
+Fireworks
+Bursts in the sky above you
+Ring of fire
+Explosions in a circle around you
+Lightning storm
+Lightning flashes again and again
+Earthquake
+The camera shakes hard for a moment
+Moon jump
+Low gravity and super jump together
+Launch me
+Flings you into the sky
+Speedometer
+A dial in the corner while you drive
+Units
+Speed in km/h or mph
+Crosshair
+A dot in the middle of the screen
+Target health
+Shows the health of what you aim at
+Coordinates
+Your position at the top of the screen
+Frame rate
+Frames per second at the top of the screen
 Language
 The menu's language
 Colours
 The menu's colours
 Size
 How big the menu is
+Position
 How far from the left edge
 Rows
 How many rows show at once
@@ -134,17 +359,55 @@ Live status card
 The card beside the menu
 Open key
 The key that opens the menu
+Hotkeys
+Shift+Enter on any option
+Clear all hotkeys
+Removes every hotkey you set
+Hotkeys cleared
 Save settings
 Writes them to JokerMenu.ini now
 Settings saved
-No saved places yet
 Takes you there
+Teleported
+The ground did not load: placed at the point's height
+Moon jump on
+Moon jump off
+Health
+Wanted
+Vehicle speed
+Pocket cash
+Game time
 Normal
 Fast
 Faster
 Fastest
-None
 Off
+Explosive
+Fire
+One-shot kill
+Push away
+Lift up
+Freeze
+Delete
+Teleport there
+Take the vehicle
+Automatic
+Always off
+Always on
+Slow
+Rocket
+None
+Low
+Very low
+Game's own
+Still
+Breeze
+Strong
+Gale
+Dry
+Light
+Heavy
+Downpour
 Sunny
 Clear
 High pressure
@@ -153,8 +416,10 @@ Fog
 Heavy fog
 Heavy rain
 Thunderstorm
-Lightning
 Tropical storm
 Hurricane
+While aiming
+Always
+Press a key for: {}
+Hotkey set: {}
 Speed
-Vehicle speed

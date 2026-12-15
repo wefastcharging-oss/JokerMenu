@@ -23,8 +23,13 @@ float g_fade, g_hl = -1, g_scroll;
 std::map<const void*, float> g_knobs;
 Style g_style;
 CardFn g_card;
+std::function<void()> g_hud;
 
 struct Toast { std::wstring text; wchar_t icon; ULONGLONG born; };
+std::map<std::string, int> g_hotkeys;
+const char* g_binding = nullptr;  // the item waiting for its hotkey
+std::wstring g_query;
+std::wstring g_lastQuery = L"\x1";
 std::vector<Toast> g_toasts;
 
 const std::vector<Theme> kThemes = {
@@ -110,11 +115,130 @@ void change(Item& it, int dir) {
     if (!it.applyOnEnter && it.run) it.run();
 }
 
+std::wstring lower(std::wstring s) {
+    if (!s.empty()) CharLowerBuffW(s.data(), DWORD(s.size()));
+    return s;
+}
+
+// The search page: every item of every other page whose label (translated or English) holds the query.
+void refreshSearch(Page& pg) {
+    if (g_query == g_lastQuery) return;
+    g_lastQuery = g_query;
+    pg.items.clear();
+    Item box;
+    box.kind = Kind::Info, box.icon = 0xE721, box.raw = g_query.empty() ? T("Type to search") : g_query + L"_";
+    pg.items.push_back(box);
+    if (g_query.empty()) return;
+    std::wstring q = lower(g_query);
+    for (const Page& other : g_pages) {
+        if (other.search) continue;
+        for (const Item& it : other.items) {
+            if (it.kind == Kind::Separator || it.kind == Kind::Info || !*it.label) continue;
+            std::wstring a = lower(T(it.label)), b = lower(jm::wide(it.label));
+            if (a.find(q) == std::wstring::npos && b.find(q) == std::wstring::npos) continue;
+            pg.items.push_back(it);
+            if (pg.items.size() > 40) return;
+        }
+    }
+}
+
+// What a printable key types, in the keyboard layout of the game's window (Arabic typing works too).
+std::wstring typed(int vk) {
+    BYTE state[256] = {};
+    if (jm::keyDown(VK_SHIFT)) state[VK_SHIFT] = 0x80;
+    if (GetKeyState(VK_CAPITAL) & 1) state[VK_CAPITAL] = 1;
+    HKL layout = GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), nullptr));
+    wchar_t buf[8] = {};
+    int n = ToUnicodeEx(UINT(vk), MapVirtualKeyExW(UINT(vk), MAPVK_VK_TO_VSC, layout), state, buf, 8, 4, layout);
+    return n > 0 ? std::wstring(buf, size_t(n)) : std::wstring();
+}
+
+void trigger(Item& it) {
+    switch (it.kind) {
+        case Kind::Toggle:
+            if (it.flag) *it.flag = !*it.flag;
+            if (it.run) it.run();
+            notify((it.flag && *it.flag ? L"\u2714 " : L"\u2716 ") + T(it.label), it.icon);
+            break;
+        case Kind::Choice:
+        case Kind::Number:
+            change(it, 1);
+            if (it.applyOnEnter && it.run) it.run();
+            notify(T(it.label) + L": " + (it.show ? it.show(*it.value) : std::to_wstring(*it.value)), it.icon);
+            break;
+        case Kind::Action:
+            if (it.run) it.run();
+            break;
+        default: break;
+    }
+}
+
+Item* findItem(const char* label) {
+    for (Page& pg : g_pages)
+        if (!pg.search)
+            for (Item& it : pg.items)
+                if (*it.label && !strcmp(it.label, label)) return &it;
+    return nullptr;
+}
+
+void runHotkeys() {
+    for (auto& [label, vk] : g_hotkeys)
+        if (vk && vk != g_style.openKey && pressedOnce(vk))
+            if (Item* it = findItem(label.c_str())) trigger(*it);
+}
+
+bool bindKey() {  // true while waiting for the key
+    if (!g_binding) return false;
+    jm::blockKeysThisFrame(kMenuKeys, int(std::size(kMenuKeys)));
+    for (int vk = 8; vk < 255; vk++) {
+        if (vk == VK_SHIFT || vk == VK_CONTROL || vk == VK_MENU || vk == VK_LSHIFT || vk == VK_RSHIFT || vk == VK_LCONTROL ||
+            vk == VK_RCONTROL || vk == VK_LMENU || vk == VK_RMENU || vk == VK_RETURN)
+            continue;
+        if (!pressedOnce(vk)) continue;
+        if (vk == VK_ESCAPE) {
+            notify(T("Hotkey cancelled"), 0xE711);
+        } else if (vk == VK_BACK || vk == VK_DELETE) {
+            g_hotkeys.erase(g_binding);
+            notify(T("Hotkey removed"), 0xE74D);
+        } else if (vk == g_style.openKey) {
+            notify(T("That key opens the menu"), 0xE7BA);
+            continue;
+        } else {
+            g_hotkeys[g_binding] = vk;
+            notify(lang::trf("Hotkey set: {}", keyName(vk)), 0xE765);
+        }
+        g_binding = nullptr;
+        return true;
+    }
+    return true;
+}
+
 void input() {
     if (!jm::gameHasFocus()) return;
+    if (bindKey()) return;
+    bool searching = g_open && !g_stack.empty() && cur().search;
+    if (!searching) runHotkeys();
     if (pressedOnce(g_style.openKey)) open(!g_open);
     if (!g_open) return;
-    jm::blockKeysThisFrame(kMenuKeys, int(std::size(kMenuKeys)));
+    if (searching) {
+        static int all[256];
+        int n = 0;
+        for (int vk = 1; vk < 255; vk++) all[n++] = vk;
+        jm::blockKeysThisFrame(all, n);  // every key goes to the search box, none to the game
+        for (int vk = 0x20; vk < 0xE5; vk++) {
+            bool printable = vk == 0x20 || (vk >= 0x30 && vk <= 0x39) || (vk >= 0x41 && vk <= 0x5A) || (vk >= 0xBA && vk <= 0xE4);
+            if (!printable || !pressedRepeat(vk)) continue;
+            std::wstring t = typed(vk);
+            if (!t.empty() && t[0] >= 0x20 && g_query.size() < 24) g_query += t;
+        }
+        if (pressedRepeat(VK_BACK)) {
+            if (g_query.empty()) { g_stack.pop_back(); g_hl = -1; return; }
+            g_query.pop_back();
+        }
+        refreshSearch(cur());
+    } else {
+        jm::blockKeysThisFrame(kMenuKeys, int(std::size(kMenuKeys)));
+    }
     fixSel();
     auto& items = cur().items;
     bool flip = lang::rtl();
@@ -131,6 +255,13 @@ void input() {
     int lr = (anyRepeat(VK_RIGHT, VK_NUMPAD6) ? 1 : 0) - (anyRepeat(VK_LEFT, VK_NUMPAD4) ? 1 : 0);
     if (lr && flip) lr = -lr;
     if (lr && (it.kind == Kind::Choice || it.kind == Kind::Number)) change(it, lr);
+    if (jm::keyDown(VK_SHIFT) && pressedOnce(VK_RETURN)) {
+        if (*it.label && (it.kind == Kind::Toggle || it.kind == Kind::Action || it.kind == Kind::Choice || it.kind == Kind::Number)) {
+            g_binding = it.label;
+            notify(lang::trf("Press a key for: {}", T(it.label)), 0xE765);
+        }
+        return;
+    }
     if (anyOnce(VK_RETURN, VK_NUMPAD5)) {
         switch (it.kind) {
             case Kind::Action: if (it.run) it.run(); break;
@@ -141,11 +272,15 @@ void input() {
             case Kind::Choice:
             case Kind::Number: if (it.applyOnEnter && it.run) it.run(); break;
             case Kind::Link:
-                if (it.page >= 0) g_stack.push_back({it.page, 0}), g_hl = -1, g_scroll = 0;
+                if (it.page >= 0) {
+                    g_stack.push_back({it.page, 0}), g_hl = -1, g_scroll = 0;
+                    if (g_pages[it.page].search) g_query.clear(), g_lastQuery = L"\x1", refreshSearch(g_pages[it.page]);
+                }
                 break;
             default: break;
         }
     }
+    if (searching) return;
     if (anyOnce(VK_BACK, VK_NUMPAD0)) {
         if (g_stack.size() > 1) g_stack.pop_back(), g_hl = -1;
         else open(false);
@@ -283,6 +418,17 @@ void drawMenu() {
         float labelX = it.icon ? 56 * s : 22 * s;
         gfx::text(it.raw.empty() ? T(it.label) : it.raw, mx(labelX, 250 * s), ry, 250 * s, rowH, 17.5f * s, A(txt, f), rtl ? gfx::RIGHT : gfx::LEFT,
                   gfx::BODY, on ? 600 : 400);
+        if (*it.label) {
+            auto hk = g_hotkeys.find(it.label);
+            if (hk != g_hotkeys.end()) {
+                std::wstring kn = keyName(hk->second);
+                float kw = gfx::textWidth(kn, 11 * s, gfx::BODY, 700) + 12 * s;
+                float lw = std::min(gfx::textWidth(it.raw.empty() ? T(it.label) : it.raw, 17.5f * s, gfx::BODY, on ? 600 : 400), 240 * s);
+                float kx = mx(labelX + lw + 8 * s, kw);
+                gfx::rect(kx, ry + (rowH - 18 * s) / 2, kw, 18 * s, A(alpha(th.a, 0x50), f), 5 * s);
+                gfx::text(kn, kx, ry + (rowH - 18 * s) / 2, kw, 18 * s, 11 * s, A(0xFFFFFFFF, f), gfx::CENTER, gfx::BODY, 700);
+            }
+        }
         switch (it.kind) {
             case Kind::Toggle:
                 drawSwitch(mx(W - 66 * s, 42 * s), ry + (rowH - 22 * s) / 2, s, it.flag && *it.flag, it.flag, f, th);
@@ -333,7 +479,7 @@ void drawMenu() {
     gfx::icon(0xE946, mx(16 * s, 22 * s), fy + 8 * s, 22 * s, 30 * s, 13 * s, A(th.b, f));
     gfx::text(*desc ? T(desc) : T("Choose an option"), mx(44 * s, W - 60 * s), fy + 8 * s, W - 60 * s, 30 * s, 14.5f * s,
               A(0xC8C8D8FF, f), rtl ? gfx::RIGHT : gfx::LEFT);
-    gfx::text(T("Arrows: move · Enter: select · Backspace: back"), mx(16 * s, W - 32 * s), fy + 38 * s, W - 32 * s,
+    gfx::text(T(g_binding ? "Press a key · Esc: cancel · Delete: remove" : "Arrows: move · Enter: select · Shift+Enter: hotkey · Backspace: back"), mx(16 * s, W - 32 * s), fy + 38 * s, W - 32 * s,
               24 * s, 12 * s, A(0x7A7A92FF, f), rtl ? gfx::RIGHT : gfx::LEFT);
 
     if (g_card && g_style.sidePanel) {
@@ -395,6 +541,7 @@ Page& page(int i) { return g_pages[i]; }
 const std::vector<Theme>& themes() { return kThemes; }
 Style& style() { return g_style; }
 void setCard(CardFn fn) { g_card = std::move(fn); }
+void setHud(std::function<void()> fn) { g_hud = std::move(fn); }
 
 void notify(const std::wstring& text, wchar_t icon) {
     if (g_toasts.size() >= 5) g_toasts.erase(g_toasts.begin());
@@ -412,6 +559,7 @@ void tick() {
     g_fade = approach(g_fade, g_open ? 1.f : 0.f, 0.25f);
     if (g_fade < 0.01f) g_fade = 0;
     gfx::begin();
+    if (g_hud) g_hud();
     if (g_fade > 0 && !g_stack.empty()) drawMenu();
     drawToasts(1);
     gfx::end();
@@ -420,6 +568,33 @@ void tick() {
 }  // namespace ui
 
 namespace ui {
+std::map<std::string, int>& hotkeys() { return g_hotkeys; }
+void setSearchText(const std::wstring& q) {
+    g_query = q;
+    if (!g_stack.empty()) refreshSearch(cur());
+}
+std::wstring keyName(int vk) {
+    switch (vk) {
+        case VK_MULTIPLY: return L"Num *";
+        case VK_ADD: return L"Num +";
+        case VK_SUBTRACT: return L"Num -";
+        case VK_DIVIDE: return L"Num /";
+        case VK_DECIMAL: return L"Num .";
+        case VK_INSERT: return L"Insert";
+        case VK_DELETE: return L"Delete";
+        case VK_HOME: return L"Home";
+        case VK_END: return L"End";
+        case VK_PRIOR: return L"PgUp";
+        case VK_NEXT: return L"PgDn";
+        default: break;
+    }
+    if (vk >= VK_F1 && vk <= VK_F24) return L"F" + std::to_wstring(vk - VK_F1 + 1);
+    if (vk >= VK_NUMPAD0 && vk <= VK_NUMPAD9) return L"Num " + std::to_wstring(vk - VK_NUMPAD0);
+    wchar_t name[32] = {};
+    LONG sc = LONG(MapVirtualKeyW(UINT(vk), MAPVK_VK_TO_VSC)) << 16;
+    if (GetKeyNameTextW(sc, name, 32) > 0) return name;
+    return L"#" + std::to_wstring(vk);
+}
 void go(int pg, int sel) {
     open(true);
     g_stack.clear();

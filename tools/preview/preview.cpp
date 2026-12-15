@@ -6,6 +6,7 @@
 #include <cmath>
 #include <string>
 
+#include "../../src/core/core.h"
 #include "../../src/features/features.h"
 #include "../../src/render/gfx.h"
 #include "../../src/ui/lang.h"
@@ -60,7 +61,8 @@ static void saveShot(HWND h, const std::wstring& path) {
 
 int wmain(int argc, wchar_t** argv) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    std::wstring langCode, shot;
+    std::wstring langCode, shot, search;
+    bool demo = false;
     int pg = 0, sel = 1, theme = -1;
     for (int i = 1; i + 1 < argc; i += 2) {
         std::wstring a = argv[i], v = argv[i + 1];
@@ -70,6 +72,8 @@ int wmain(int argc, wchar_t** argv) {
         else if (a == L"--theme") theme = _wtoi(v.c_str());
         else if (a == L"--shot") shot = v;
         else if (a == L"--dir") g_previewDir = v;
+        else if (a == L"--search") search = v;
+        else if (a == L"--demo") demo = v == L"1";
     }
     if (g_previewDir.empty()) {
         wchar_t p[MAX_PATH];
@@ -90,9 +94,11 @@ int wmain(int argc, wchar_t** argv) {
     SetForegroundWindow(g_previewWindow);
     gfx::startOverlay();
     feat::init();
-    if (!langCode.empty()) lang::select(std::string(langCode.begin(), langCode.end()));
+    if (!langCode.empty()) lang::select(jm::utf8(langCode));
     if (theme >= 0) ui::style().theme = theme;
     ui::go(pg, sel);
+    if (!search.empty()) ui::setSearchText(search);
+    if (demo) feat::demo();
     ui::notify(T("JokerMenu is ready: press F8"), 0xE80F);
     ULONGLONG start = GetTickCount64();
     MSG m;

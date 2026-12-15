@@ -14,6 +14,7 @@ std::string utf8(const std::wstring& w);
 std::wstring wide(const std::string& s);
 
 bool nativeBound(uint64_t id);
+size_t nativeCount();
 void wait(DWORD ms);  // gives the frame back to the game; only inside the menu script
 bool inScript();
 

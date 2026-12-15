@@ -2,6 +2,7 @@
 #pragma once
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -29,6 +30,7 @@ struct Page {
     const char* title;
     wchar_t icon;
     std::vector<Item> items;
+    bool search = false;  // typing filters every item of every page into this one
 };
 
 // builders
@@ -71,9 +73,15 @@ void tick();  // reads keys, draws; once per frame on the script thread
 // The card beside the menu (live player stats); set by the features.
 using CardFn = std::function<void(float x, float y, float w)>;
 void setCard(CardFn fn);
+// Drawn every frame under the menu, open or not (speedometer, crosshair...).
+void setHud(std::function<void()> fn);
 
 }  // namespace ui
 
 namespace ui {
 void go(int page, int sel);  // opens the menu on that page (the preview tool)
+// Hotkeys: Shift+Enter on an item, then a key. Keyed by the item's English label.
+std::map<std::string, int>& hotkeys();
+std::wstring keyName(int vk);
+void setSearchText(const std::wstring& q);  // the preview tool
 }

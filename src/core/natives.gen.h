@@ -2,8 +2,16 @@
 #pragma once
 #include "invoker.h"
 
+namespace AUDIO {
+inline void SET_HORN_ENABLED(Entity a0, bool a1) { return jm::call<void>(0xF7A6B2F189297C3Eull, a0, a1); }  // corroborated
+}  // namespace AUDIO
+
 namespace CAM {
 inline Vector3 GET_GAMEPLAY_CAM_ROT(int a0) { return jm::call<Vector3>(0xA7D6A859FDAD2D4Aull, a0); }  // corroborated
+inline Vector3 GET_GAMEPLAY_CAM_COORD() { return jm::call<Vector3>(0xF467A691A6ACDFDFull); }  // corroborated
+inline void SHAKE_GAMEPLAY_CAM(int a0, float a1) { return jm::call<void>(0xAFADFAD6264CE4B9ull, a0, a1); }  // corroborated
+inline void STOP_GAMEPLAY_CAM_SHAKING(bool a0) { return jm::call<void>(0x6F049A061F21BC2Dull, a0); }  // corroborated
+inline float GET_GAMEPLAY_CAM_FOV() { return jm::call<float>(0x311391AF095691A5ull); }  // corroborated
 }  // namespace CAM
 
 namespace CLOCK {
@@ -11,6 +19,7 @@ inline void SET_CLOCK_TIME(int a0, int a1, int a2, bool a3) { return jm::call<vo
 inline int GET_CLOCK_HOURS() { return jm::call<int>(0x3D4E6E6637D30DF7ull); }  // verified-high
 inline int GET_CLOCK_MINUTES() { return jm::call<int>(0x47DC2440B1E9DDCEull); }  // verified-high
 inline void PAUSE_CLOCK(bool a0, bool a1) { return jm::call<void>(0x6D40C881B2E5A6F3ull, a0, a1); }  // corroborated
+inline void ADD_TO_CLOCK_TIME(int a0, int a1, int a2) { return jm::call<void>(0x88FE2CC95483DAE3ull, a0, a1, a2); }  // corroborated
 }  // namespace CLOCK
 
 namespace ENTITY {
@@ -36,12 +45,35 @@ inline Vector3 GET_ENTITY_FORWARD_VECTOR(Entity a0) { return jm::call<Vector3>(0
 inline Vector3 GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(Entity a0, Vector3 a1) { return jm::call<Vector3>(0x4F1ED7B7E7660CD7ull, a0, a1); }  // verified-high
 inline bool IS_ENTITY_DEAD(Entity a0) { return jm::call<bool>(0x18AFB44582A4E077ull, a0); }  // corroborated
 inline bool HAS_COLLISION_LOADED_AROUND_ENTITY(Entity a0) { return jm::call<bool>(0xAD4630A3414E9FF6ull, a0); }  // corroborated
+inline bool DOES_ENTITY_EXIST(Entity a0) { return jm::call<bool>(0xD1F0E9882BD42914ull, a0); }  // corroborated
+inline bool IS_ENTITY_A_PED(Entity a0) { return jm::call<bool>(0xD225B15A307E896Eull, a0); }  // corroborated
+inline bool IS_ENTITY_A_VEHICLE(Entity a0) { return jm::call<bool>(0xA03313B33C26950Bull, a0); }  // corroborated
+inline void SET_ENTITY_MAX_SPEED(Entity a0, float a1) { return jm::call<void>(0x92685101D5F8B3BFull, a0, a1); }  // inferred-medium
+inline void APPLY_FORCE_TO_ENTITY_CENTER_OF_MASS(Entity a0, int a1, Vector3 a2, bool a3, bool a4, bool a5, bool a6) { return jm::call<void>(0xACCB24C8CE258313ull, a0, a1, a2, a3, a4, a5, a6); }  // corroborated
+inline Vector3 GET_ENTITY_ROTATION(Entity a0, int a1) { return jm::call<Vector3>(0x3CD34B701F635079ull, a0, a1); }  // verified-medium
+inline void RESET_ENTITY_ALPHA(Entity a0) { return jm::call<void>(0xB88626548BB4610Bull, a0); }  // corroborated
+inline void SET_ENTITY_AS_MISSION_ENTITY(Entity a0, bool a1, bool a2) { return jm::call<void>(0xF7D1A79123E63D77ull, a0, a1, a2); }  // corroborated
+inline void DELETE_ENTITY(uint64_t a0) { return jm::call<void>(0x42E65B68B32C7387ull, a0); }  // corroborated
+inline float GET_ENTITY_HEIGHT_ABOVE_GROUND(Entity a0, bool a1) { return jm::call<float>(0x5F709C16F2C4A451ull, a0, a1); }  // verified-medium
+inline bool IS_ENTITY_IN_WATER(Entity a0) { return jm::call<bool>(0x53BB98DC221A3EDAull, a0); }  // corroborated
+inline float GET_ENTITY_UPRIGHT_VALUE(Entity a0) { return jm::call<float>(0xAE9F3C41A9C67419ull, a0); }  // verified-medium
+inline void SET_ENTITY_COORDS_NO_OFFSET(Entity a0, Vector3 a1, bool a2, bool a3, bool a4, float a5) { return jm::call<void>(0x53E25C7ADC65CCAEull, a0, a1, a2, a3, a4, a5); }  // corroborated
+inline void SET_ENTITY_DYNAMIC(Entity a0, bool a1) { return jm::call<void>(0x09931CBB0403BB8Cull, a0, a1); }  // corroborated
 }  // namespace ENTITY
 
 namespace FIRE {
 inline void STOP_FIRE_IN_RANGE(Vector3 a0, float a1) { return jm::call<void>(0x42BDE8F724C70DB8ull, a0, a1); }  // corroborated
 inline void ADD_EXPLOSION(Vector3 a0, int a1, float a2, bool a3, bool a4, float a5) { return jm::call<void>(0x6256DACF8290A709ull, a0, a1, a2, a3, a4, a5); }  // corroborated
+inline void START_ENTITY_FIRE(Entity a0, float a1, int a2, int a3) { return jm::call<void>(0x5BB297DD3B238BE7ull, a0, a1, a2, a3); }  // corroborated
+inline void STOP_ENTITY_FIRE(Entity a0, bool a1, bool a2) { return jm::call<void>(0x3BF3E1677C6F8AE2ull, a0, a1, a2); }  // corroborated
+inline int START_SCRIPT_FIRE(Vector3 a0, float a1, uint64_t a2, float a3, int a4) { return jm::call<int>(0xFBAFC777947C9E81ull, a0, a1, a2, a3, a4); }  // corroborated
 }  // namespace FIRE
+
+namespace GRAPHICS {
+inline void CLEAR_TIMECYCLE_MODIFIER() { return jm::call<void>(0x29CB6E04F1C0B50Dull); }  // corroborated
+inline void ANIMPOSTFX_STOP_ALL() { return jm::call<void>(0xB39B02DE99A9F5F2ull); }  // corroborated
+inline void DISABLE_FAR_ARTIFICIAL_LIGHTS(bool a0) { return jm::call<void>(0x953D811632D7B1D0ull, a0); }  // guide
+}  // namespace GRAPHICS
 
 namespace HUD {
 inline bool IS_WAYPOINT_ACTIVE() { return jm::call<bool>(0x3954A11BDFD4E440ull); }  // corroborated
@@ -58,6 +90,14 @@ inline void SET_WEATHER_TYPE(uint32_t a0, bool a1, bool a2, bool a3, float a4, b
 inline void CLEAR_WEATHER_TYPE_PERSIST() { return jm::call<void>(0xECE1B51627A201A3ull); }  // corroborated
 inline void CLEAR_OVERRIDE_WEATHER() { return jm::call<void>(0x9001C33C7F5C670Eull); }  // corroborated
 inline void SET_TIME_SCALE(float a0) { return jm::call<void>(0xAF7AB7A9697D509Full, a0); }  // corroborated
+inline float GET_FRAME_TIME() { return jm::call<float>(0xEB31C3C7A18DFDD6ull); }  // verified-high
+inline void FORCE_LIGHTNING_FLASH_AT_COORDS(Vector3 a0) { return jm::call<void>(0x2E86A683986BCAC8ull, a0); }  // guide
+inline void FORCE_LIGHTNING_FLASH() { return jm::call<void>(0xAEF05F7FC9624A4Dull); }  // corroborated
+inline void SET_WIND_SPEED(float a0) { return jm::call<void>(0x23FB56602FF3D27Dull, a0); }  // corroborated
+inline void SET_RAIN(float a0) { return jm::call<void>(0xD97CF029E6C203FAull, a0); }  // corroborated
+inline void SET_GRAVITY_LEVEL(int a0) { return jm::call<void>(0x469B4D7149A5CD26ull, a0); }  // inferred-medium
+inline void CLEAR_AREA(Vector3 a0, float a1, int a2) { return jm::call<void>(0x15882A4EC477D569ull, a0, a1, a2); }  // corroborated
+inline void SHOOT_SINGLE_BULLET_BETWEEN_COORDS_IGNORE_ENTITY(Vector3 a0, Vector3 a1, int a2, bool a3, uint32_t a4, Entity a5, bool a6, float a7, bool a8, Entity a9, Entity a10) { return jm::call<void>(0xF485D0741C588BD1ull, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10); }  // corroborated
 }  // namespace MISC
 
 namespace PED {
@@ -69,6 +109,18 @@ inline Entity GET_VEHICLE_PED_IS_USING(Entity a0, bool a1) { return jm::call<Ent
 inline void SET_PED_INTO_VEHICLE(Entity a0, Entity a1, int a2) { return jm::call<void>(0x61E3F9C208A4F29Dull, a0, a1, a2); }  // corroborated
 inline void SET_PED_DENSITY_MULTIPLIER_THIS_FRAME(float a0) { return jm::call<void>(0x20E10293D13ADD21ull, a0); }  // inferred-medium
 inline void SET_SCENARIO_PED_DENSITY_MULTIPLIER_THIS_FRAME(float a0) { return jm::call<void>(0x5E3FC76785AA9EBCull, a0); }  // corroborated
+inline bool IS_PED_SHOOTING(Entity a0) { return jm::call<bool>(0x32F80E5ECB9E97D7ull, a0); }  // corroborated
+inline bool IS_PED_JUMPING(Entity a0) { return jm::call<bool>(0xFF5F4068312543A6ull, a0); }  // corroborated
+inline void SET_PED_CAN_BE_KNOCKED_OFF_VEHICLE(Entity a0, int a1) { return jm::call<void>(0xE4B883B7859ACA96ull, a0, a1); }  // corroborated
+inline void CLEAR_PED_BLOOD_DAMAGE(Entity a0) { return jm::call<void>(0x5A5BA7E8701DD98Aull, a0); }  // corroborated
+inline void CLEAR_PED_WETNESS(Entity a0) { return jm::call<void>(0x255BC181638DF889ull, a0); }  // corroborated
+inline void SET_CREATE_RANDOM_COPS(bool a0) { return jm::call<void>(0xFDB2AC92EFD1974Dull, a0); }  // corroborated
+inline bool IS_PED_DEAD_OR_DYING(Entity a0, bool a1) { return jm::call<bool>(0x7736AFC7CCE82124ull, a0, a1); }  // corroborated
+inline void SET_PED_MONEY(Entity a0, int a1) { return jm::call<void>(0x797B3E4A563769F1ull, a0, a1); }  // corroborated
+inline uint32_t GET_PED_MONEY(Entity a0) { return jm::call<uint32_t>(0x45784518C096EBA4ull, a0); }  // corroborated
+inline void SET_PED_MAX_TIME_UNDERWATER(Entity a0, float a1) { return jm::call<void>(0xD7261ADD945BD73Aull, a0, a1); }  // corroborated
+inline bool GET_CLOSEST_PED(Vector3 a0, float a1, bool a2, bool a3, uint64_t a4, bool a5, bool a6, bool a7, bool a8) { return jm::call<bool>(0x58807E9B3CC54789ull, a0, a1, a2, a3, a4, a5, a6, a7, a8); }  // corroborated
+inline void SET_PED_GRAVITY(Entity a0, bool a1) { return jm::call<void>(0x495269F5600BB849ull, a0, a1); }  // corroborated
 }  // namespace PED
 
 namespace PLAYER {
@@ -81,6 +133,11 @@ inline void SET_DISABLE_PLAYER_WANTED_LEVEL(Entity a0, bool a1) { return jm::cal
 inline void SET_POLICE_IGNORE_PLAYER(Entity a0, bool a1) { return jm::call<void>(0x3CDC5451252F7504ull, a0, a1); }  // inferred-high
 inline void SET_EVERYONE_IGNORE_PLAYER(Entity a0, bool a1) { return jm::call<void>(0x76DA47ADCB9CF589ull, a0, a1); }  // corroborated
 inline void SET_ALL_RANDOM_PEDS_FLEE_THIS_FRAME(Entity a0) { return jm::call<void>(0xD0E214F52A3E6759ull, a0); }  // corroborated
+inline int GET_PLAYER_INDEX() { return jm::call<int>(0x26A8372BB81C7A4Full); }  // corroborated
+inline void SET_PLAYER_HEALTH_RECHARGE_MULTIPLIER(int a0, float a1) { return jm::call<void>(0x14308F2177663DBBull, a0, a1); }  // corroborated
+inline bool GET_ENTITY_PLAYER_IS_FREE_AIMING_AT(int a0, uint64_t a1) { return jm::call<bool>(0xF47CF152597E83EEull, a0, a1); }  // corroborated
+inline bool IS_PLAYER_FREE_AIMING(int a0) { return jm::call<bool>(0xB41E31626C906982ull, a0); }  // corroborated
+inline void SET_WANTED_LEVEL_DIFFICULTY(Entity a0, float a1) { return jm::call<void>(0x6A7ECA88BD1256CEull, a0, a1); }  // inferred-medium
 }  // namespace PLAYER
 
 namespace SCRIPT {
@@ -90,6 +147,12 @@ inline int GET_ID_OF_THIS_THREAD() { return jm::call<int>(0x9410969FAAADA3CBull)
 namespace STREAMING {
 inline void REQUEST_COLLISION_AT_COORD(Vector3 a0) { return jm::call<void>(0x9D5FCC36F5C8DF0Eull, a0); }  // corroborated
 }  // namespace STREAMING
+
+namespace TASK {
+inline void CLEAR_PED_TASKS_IMMEDIATELY(Entity a0, bool a1, bool a2) { return jm::call<void>(0x834CDF67555CB075ull, a0, a1, a2); }  // corroborated
+inline void TASK_SKY_DIVE(Entity a0, bool a1) { return jm::call<void>(0x1AC94F5F9FE8C930ull, a0, a1); }  // corroborated
+inline void TASK_HANDS_UP(Entity a0, int a1, Entity a2, int a3, int a4) { return jm::call<void>(0x865806EF0D154CE6ull, a0, a1, a2, a3, a4); }  // corroborated
+}  // namespace TASK
 
 namespace VEHICLE {
 inline void SET_VEHICLE_FIXED(Entity a0) { return jm::call<void>(0x562E51A9867EED7Dull, a0); }  // corroborated
@@ -104,9 +167,51 @@ inline void SET_VEHICLE_CHEAT_POWER_INCREASE(Entity a0, float a1) { return jm::c
 inline void SET_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME(float a0) { return jm::call<void>(0x03D84ECC9F9C8B14ull, a0); }  // corroborated
 inline void SET_RANDOM_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME(float a0) { return jm::call<void>(0x6F1E15F3E06E2BBBull, a0); }  // corroborated
 inline void SET_PARKED_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME(float a0) { return jm::call<void>(0xC729E2B501205689ull, a0); }  // corroborated
+inline void EXPLODE_VEHICLE(Entity a0, bool a1, bool a2, Entity a3) { return jm::call<void>(0x13A896288A231261ull, a0, a1, a2, a3); }  // corroborated
+inline void SET_VEHICLE_DOOR_OPEN(Entity a0, int a1, bool a2, bool a3) { return jm::call<void>(0x5B98DBEDAAF31C6Dull, a0, a1, a2, a3); }  // corroborated
+inline void SET_VEHICLE_DOORS_SHUT(Entity a0, bool a1) { return jm::call<void>(0xA4EE0DA55B00329Bull, a0, a1); }  // corroborated
+inline void SET_VEHICLE_DOORS_LOCKED(Entity a0, int a1) { return jm::call<void>(0xF8A2AA2669087595ull, a0, a1); }  // corroborated
+inline void SET_VEHICLE_DOOR_BROKEN(Entity a0, int a1, bool a2) { return jm::call<void>(0x5E39287F699930DFull, a0, a1, a2); }  // corroborated
+inline void SET_VEHICLE_LIGHTS(Entity a0, int a1) { return jm::call<void>(0x6AD351829D60F5F1ull, a0, a1); }  // corroborated
+inline void SET_VEHICLE_INDICATOR_LIGHTS(Entity a0, bool a1, bool a2) { return jm::call<void>(0x1561A233A564614Aull, a0, a1, a2); }  // inferred-medium
+inline void SET_VEHICLE_INTERIORLIGHT(Entity a0, bool a1) { return jm::call<void>(0x0A0EB658A09199B2ull, a0, a1); }  // inferred-high
+inline void SET_VEHICLE_TYRE_BURST(Entity a0, int a1, bool a2, float a3) { return jm::call<void>(0x7EBEF0D1E7E88C8Dull, a0, a1, a2, a3); }  // inferred-medium
+inline void SET_VEHICLE_TYRE_FIXED(Entity a0, int a1) { return jm::call<void>(0xE96DF8FD94B93678ull, a0, a1); }  // inferred-medium
+inline void SET_VEHICLE_HAS_UNBREAKABLE_LIGHTS(Entity a0, bool a1) { return jm::call<void>(0xFD75FA0D36FC7AA1ull, a0, a1); }  // corroborated
+inline void SET_VEHICLE_GRAVITY(Entity a0, bool a1) { return jm::call<void>(0x588ADBCC60B33179ull, a0, a1); }  // inferred-medium
+inline void SET_VEHICLE_ACT_AS_IF_HAS_SIREN_ON(Entity a0, bool a1) { return jm::call<void>(0x313396396BBC68B5ull, a0, a1); }  // inferred-medium
+inline void ROLL_DOWN_WINDOWS(Entity a0) { return jm::call<void>(0x96BAA334B9DDFC73ull, a0); }  // inferred-medium
+inline void ROLL_UP_WINDOW(Entity a0, int a1) { return jm::call<void>(0xDA11EA31D6B94BA3ull, a0, a1); }  // inferred-medium
+inline void SET_RANDOM_TRAINS(bool a0) { return jm::call<void>(0x817D5675EEA93911ull, a0); }  // corroborated
+inline void SET_RANDOM_BOATS(bool a0) { return jm::call<void>(0xB1C924780BB2BB92ull, a0); }  // corroborated
+inline void SET_VEHICLE_UNDRIVEABLE(Entity a0, bool a1) { return jm::call<void>(0x8EC5D56B9177B454ull, a0, a1); }  // corroborated
+inline Entity GET_CLOSEST_VEHICLE(Vector3 a0, float a1, uint32_t a2, int a3) { return jm::call<Entity>(0xC9BAE7E4AD0BA2FCull, a0, a1, a2, a3); }  // corroborated
+inline void SET_VEHICLE_BURNOUT(Entity a0, bool a1) { return jm::call<void>(0x59D3075D3CDA5945ull, a0, a1); }  // inferred-medium
+inline void SET_VEHICLE_FULLBEAM(Entity a0, bool a1) { return jm::call<void>(0x9408EC238C9C66B2ull, a0, a1); }  // inferred-medium
+inline void SET_VEHICLE_STRONG(Entity a0, bool a1) { return jm::call<void>(0x36077FC254CEAAEAull, a0, a1); }  // corroborated
+inline void SET_VEHICLE_WHEELS_CAN_BREAK(Entity a0, bool a1) { return jm::call<void>(0xFD8A04887C6EC83Bull, a0, a1); }  // corroborated
+inline void SET_VEHICLE_CAN_BREAK(Entity a0, bool a1) { return jm::call<void>(0x4B9B99EE3A1262A6ull, a0, a1); }  // corroborated
+inline void SET_VEHICLE_HANDBRAKE(Entity a0, bool a1) { return jm::call<void>(0x3B1668EF6E41AE51ull, a0, a1); }  // corroborated
+inline Entity GET_PED_IN_VEHICLE_SEAT(Entity a0, int a1) { return jm::call<Entity>(0x8F49AC9944BF22DDull, a0, a1); }  // corroborated
+inline bool IS_VEHICLE_ON_ALL_WHEELS(Entity a0) { return jm::call<bool>(0xD69AB11FF2A2EE6Aull, a0); }  // corroborated
 }  // namespace VEHICLE
+
+namespace WATER {
+inline bool GET_WATER_HEIGHT_NO_WAVES(Vector3 a0, uint64_t a1) { return jm::call<bool>(0x5D9D3FC0230C96F5ull, a0, a1); }  // corroborated
+}  // namespace WATER
 
 namespace WEAPON {
 inline void SET_PED_INFINITE_AMMO_CLIP(Entity a0, bool a1) { return jm::call<void>(0x494358BE0455E1F9ull, a0, a1); }  // corroborated
+inline bool SET_AMMO_IN_CLIP(Entity a0, uint32_t a1, int a2) { return jm::call<bool>(0x29A34B68232D56CBull, a0, a1, a2); }  // corroborated
+inline int GET_MAX_AMMO_IN_CLIP(Entity a0, uint32_t a1) { return jm::call<int>(0x15769D055C723003ull, a0, a1); }  // corroborated
+inline uint32_t GET_PED_CURRENT_HELD_WEAPON(Entity a0) { return jm::call<uint32_t>(0xA8FED2547BDA3A0Full, a0); }  // guide
+inline void SET_PED_AMMO_BY_TYPE(Entity a0, uint32_t a1, int a2, uint32_t a3) { return jm::call<void>(0xEE189281A02E1E0Full, a0, a1, a2, a3); }  // corroborated
+inline uint32_t GET_PED_AMMO_TYPE_FROM_WEAPON(Entity a0, uint32_t a1) { return jm::call<uint32_t>(0xCD94608B80152C74ull, a0, a1); }  // corroborated
+inline bool MAKE_PED_RELOAD(Entity a0) { return jm::call<bool>(0x008104EC861E1AEEull, a0); }  // corroborated
+inline uint32_t GET_BEST_PED_WEAPON(Entity a0, bool a1, bool a2) { return jm::call<uint32_t>(0x7477751D7B7C1671ull, a0, a1, a2); }  // corroborated
+inline void SET_CURRENT_PED_WEAPON(Entity a0, uint32_t a1, bool a2, int a3, bool a4, bool a5, int a6) { return jm::call<void>(0xAB6883F352096D4Dull, a0, a1, a2, a3, a4, a5, a6); }  // corroborated
+inline void SET_PED_CURRENT_WEAPON_VISIBLE(Entity a0, bool a1, bool a2, bool a3) { return jm::call<void>(0x0212658FF8DA5B33ull, a0, a1, a2, a3); }  // corroborated
+inline Entity MAKE_PED_DROP_WEAPON(Entity a0, bool a1, int a2, bool a3, bool a4) { return jm::call<Entity>(0x1AFD2C98310B39A2ull, a0, a1, a2, a3, a4); }  // corroborated
+inline void SET_PED_CHANCE_OF_FIRING_BLANKS(Entity a0, float a1, float a2) { return jm::call<void>(0x6DD4FCE4589628ACull, a0, a1, a2); }  // inferred-high
 }  // namespace WEAPON
 
